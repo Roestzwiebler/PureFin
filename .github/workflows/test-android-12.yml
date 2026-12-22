@@ -54,7 +54,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            bash android/gradlew -p android --no-daemon --init-script android/kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest
+            bash android/gradlew -p android --no-daemon --init-script kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest
             adb logcat -c
             adb shell am start -W -n io.github.roestzwiebler.purefin.debug/io.github.roestzwiebler.purefin.MainActivity
             sleep 8
