@@ -12,9 +12,9 @@ class AndroidIntegrationTest {
   val original = prefs.getString("values", null)
   try {
    val settings = SettingsStore(context)
-   settings.set("video", "cache", 250)
-   assertEquals(250, SettingsStore(context).get("video", "cache"))
-   settings.reset("video"); assertEquals(500, settings.get("video", "cache"))
+   settings.set("video", "autoPictureInPicture", false)
+   assertFalse(SettingsStore(context).bool("video", "autoPictureInPicture"))
+   settings.reset("video"); assertTrue(settings.bool("video", "autoPictureInPicture"))
    assertThrows(IllegalArgumentException::class.java) { settings.set("video", "aiRife", true) }
   } finally { val editor = prefs.edit(); if (original == null) editor.remove("values") else editor.putString("values", original); editor.commit() }
  }
