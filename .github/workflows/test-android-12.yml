@@ -53,4 +53,10 @@ jobs:
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: bash -euo pipefail -c 'cd android && bash ./gradlew --no-daemon --init-script kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest && adb logcat -c && adb shell am start -W -n io.github.roestzwiebler.purefin.debug/io.github.roestzwiebler.purefin.MainActivity && sleep 8 && PID=$(adb shell pidof io.github.roestzwiebler.purefin.debug || true) && echo "APP PID on API ${{ matrix.api-level }}: $PID" && test -n "$PID" && ! adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*io\.github\.roestzwiebler\.purefin" && echo "API ${{ matrix.api-level }} SMOKE TEST PASSED"'
+          script: |
+            bash android/gradlew -p android --no-daemon --init-script android/kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest
+            adb logcat -c
+            adb shell am start -W -n io.github.roestzwiebler.purefin.debug/io.github.roestzwiebler.purefin.MainActivity
+            sleep 8
+            adb shell pidof io.github.roestzwiebler.purefin.debug
+            bash -c "! adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*io\.github\.roestzwiebler\.purefin""
