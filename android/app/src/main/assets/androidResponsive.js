@@ -18,10 +18,10 @@
             document.body.appendChild(menu);
         }
         menu.replaceChildren();
-        const heading=document.createElement('h2');heading.id='tigerest-header-menu-title';heading.textContent='更多操作';menu.appendChild(heading);
+        const heading=document.createElement('h2');heading.id='tigerest-header-menu-title';heading.textContent=purefinT('header.moreActions');menu.appendChild(heading);
         for (const action of secondary) {
             const entry=document.createElement('button');entry.type='button';
-            entry.textContent=action.getAttribute('aria-label') || action.title || action.textContent.trim() || '操作';
+            entry.textContent=action.getAttribute('aria-label') || action.title || action.textContent.trim() || purefinT('header.action');
             entry.disabled=Boolean(action.disabled || action.getAttribute('aria-disabled')==='true');
             entry.addEventListener('click',()=>{
                 closeMenu();
@@ -34,10 +34,12 @@
             });
             menu.appendChild(entry);
         }
-        const close=document.createElement('button');close.type='button';close.textContent='关闭';close.addEventListener('click',closeMenu);menu.appendChild(close);
+        const close=document.createElement('button');close.type='button';close.textContent=purefinT('common.close');close.addEventListener('click',closeMenu);menu.appendChild(close);
         more.setAttribute('aria-expanded','true');menu.showModal();
     }
     function layoutActions(next) {
+        // PureFin: keep Jellyfin's native header instead of rebuilding it into a custom menu.
+        if (true) return;
         const host=next?.matches('.headerRight')?next:next?.querySelector('.headerRight');
         if (host!==actionsHost) {
             closeMenu();actionsHost?.classList.remove('tgs-header-condensed');more?.remove();actionsHost=host;more=null;
@@ -56,7 +58,7 @@
         if (!more) {
             more=document.createElement('button');more.id='tigerest-header-more';more.type='button';
             more.className='headerButton headerSectionItem paper-icon-button-light';more.textContent='⋯';
-            more.setAttribute('aria-label','更多操作');more.setAttribute('aria-haspopup','dialog');more.hidden=true;
+            more.setAttribute('aria-label',purefinT('header.moreActions'));more.setAttribute('aria-haspopup','dialog');more.hidden=true;
             more.addEventListener('click',openMenu);host.appendChild(more);
         }
         const condensed=host.classList.contains('tgs-header-condensed');

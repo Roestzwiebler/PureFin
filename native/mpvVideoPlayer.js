@@ -66,9 +66,36 @@
         return start >= 0 && end > start ? {start: start / 1e7, end: end / 1e7} : null;
     }
 
+    // PureFin: detect image subtitles and find a matching text subtitle of the same language and kind.
+    const imageSubtitleCodecs = ['pgssub', 'pgs', 'hdmv_pgs_subtitle', 'dvdsub', 'dvd_subtitle', 'dvbsub', 'dvb_subtitle', 'vobsub', 'xsub'];
+    const textSubtitleCodecs = ['srt', 'subrip', 'ass', 'ssa', 'webvtt', 'vtt', 'mov_text', 'text', 'smi', 'sub'];
+    const languageKey = value => {
+        const key = String(value || '').toLowerCase();
+        return ({de: 'ger', deu: 'ger', ger: 'ger', en: 'eng', eng: 'eng', fr: 'fre', fra: 'fre', ja: 'jpn', jp: 'jpn', es: 'spa', it: 'ita'})[key] || key;
+    };
+    function isImageSubtitle(stream) {
+        return stream?.IsTextSubtitleStream === false || imageSubtitleCodecs.includes(String(stream?.Codec || '').toLowerCase());
+    }
+    function textSubtitleFor(streams, index) {
+        const current = streams.find(stream => stream.Index === index && stream.Type === 'Subtitle');
+        if (!current || !isImageSubtitle(current)) return null;
+        const usable = stream => stream.Type === 'Subtitle' && !isImageSubtitle(stream)
+            && (stream.IsTextSubtitleStream === true || textSubtitleCodecs.includes(String(stream.Codec || '').toLowerCase()))
+            && (!stream.IsExternal || (stream.DeliveryMethod === 'External' && stream.DeliveryUrl));
+        const match = streams.find(stream => usable(stream) && languageKey(stream.Language) === languageKey(current.Language)
+            && !!stream.IsForced === !!current.IsForced && !!stream.IsHearingImpaired === !!current.IsHearingImpaired)
+            || streams.find(stream => usable(stream) && languageKey(stream.Language) === languageKey(current.Language)
+            && !!stream.IsForced === !!current.IsForced);
+        return match ? match.Index : null;
+    }
+
     class mpvVideoPlayer {
         constructor({ events, loading, appRouter, globalize, appHost, appSettings, confirm, dashboard, connectionManager, ServerConnections, playbackManager }) {
             this.events = events;
+            // PureFin: Jellyfin's MediaSegmentManager (jellyfin-web) auto-skips segments set to "Skip".
+            // When set to "Ask", it emits 'promptskip' on the player; its HTML button sits behind
+            // the native player, so the native skip button presents the prompt instead.
+            events?.on?.(this, 'promptskip', (event, segment) => this.publishSegmentPrompt(segment));
             // Passed by Jellyfin's plugin manager only.
             this.playbackManager = playbackManager;
             // Jellyfin's plugin manager passes the same API client registry as ServerConnections.
@@ -456,13 +483,12 @@
                 this._startupCheckId === startupCheckId && this._sessionActive && !this._started;
             const fail = () => {
                 if (!isCurrent()) return;
-                const waited = `播放器启动超时（${Math.round((Date.now() - startedAt) / 1000)} 秒）`;
+                const waited = purefinT('player.startTooSlow', { seconds: Math.round((Date.now() - startedAt) / 1000) });
                 // Still opening: the file's header (an MKV with many embedded
                 // fonts can need megabytes of it) has not arrived yet.
-                const message = preparing ? 'RIFE 准备超时，请重试播放'
+                const message = preparing ? purefinT('player.rifePreparationTookTooLong')
                     : this._mediaOpened ? waited
-                        : `${waited}：视频文件一直没有打开，服务器传来的数据太慢。${window.api?.system?.isAndroid
-                            ? '可以稍后再试' : '可以在播放菜单的「流媒体品质」里选低一些的码率，或稍后再试'}`;
+                        : (window.api?.system?.isAndroid ? purefinT('player.fileNeverOpenedAndroid', { waited }) : purefinT('player.fileNeverOpenedDesktop', { waited }));
                 window.TigerestFaultReports?.record({kind: 'startup-timeout', message, nativeDelayMs,
                     elapsedMs: Date.now() - startedAt});
                 this.onError(message);
@@ -556,7 +582,7 @@
                         reject(error);
                     };
                     const timer = setTimeout(() => {
-                        fail(new Error('mpv 未能完成停止播放'));
+                        fail(new Error(purefinT('player.mpvCouldNotStopPlayback')));
                     }, 15000);
                     this._completeNativeStop = complete;
                     try {
@@ -694,6 +720,14 @@
                 console.log('[MPV] Subtitle track index:', this._subtitleTrackIndexToSetOnPlaying);
 
                 const streamdata = {type: 'video', headers: {'User-Agent': jmpInfo.userAgent}, metadata: options.item, media: {}};
+                const srcInfo = options.mediaSource || {};
+                const playMethod = options.playMethod || (srcInfo.TranscodingUrl && String(val || '').includes('master.m3u8') ? 'Transcode' : (srcInfo.SupportsDirectPlay ? 'DirectPlay' : 'DirectStream'));
+                streamdata.playbackInfo = {
+                    playMethod,
+                    container: String(srcInfo.Container || '').split(',')[0].trim(),
+                    transcodeProtocol: String(srcInfo.TranscodingSubProtocol || ''),
+                    transcodeReasons: Array.isArray(srcInfo.TranscodeReasons) ? srcInfo.TranscodeReasons.join(', ') : String(srcInfo.TranscodeReasons || '')
+                };
                 const fps = this.tryGetFramerate(options);
                 if (fps) {
                     streamdata.frameRate = fps;
@@ -703,10 +737,25 @@
                 const player = window.api.player;
 
                 const streams = options.mediaSource?.MediaStreams || [];
+                // PureFin: image subtitles (PGS/VobSub) force SDR on Android. If an equivalent
+                // text subtitle exists (same language and kind), pick it so playback stays HDR.
+                // Any subsequent manual track choice is respected as-is.
+                this._hdrSubtitleSwap = null;
+                if (window.api.system?.isAndroid && streamdata.dynamicRange === 'hdr' && window.tigerestWindowMetrics?.hdr === true
+                    && jmpInfo.settings?.video?.hardwareDecoding !== 'disabled' && this._subtitleTrackIndexToSetOnPlaying >= 0) {
+                    const alternative = textSubtitleFor(streams, this._subtitleTrackIndexToSetOnPlaying);
+                    if (alternative != null) {
+                        console.log('[MPV] HDR: text subtitle', alternative, 'instead of image subtitle', this._subtitleTrackIndexToSetOnPlaying);
+                        this._hdrSubtitleSwap = alternative;
+                        this._subtitleTrackIndexToSetOnPlaying = alternative;
+                        // The app shows the notice itself once playback starts.
+                        streamdata.hdrSubtitleSwap = true;
+                    }
+                }
                 if (window.api.system?.isAndroid) {
                     streamdata.media.subtitleStreams = streams.filter(stream => stream.Type === 'Subtitle').map(stream => ({
                         index: stream.Index,
-                        title: stream.DisplayTitle || stream.Title || stream.Language || '字幕',
+                        title: stream.DisplayTitle || stream.Title || stream.Language || purefinT('player.subtitles'),
                         language: stream.Language || ''
                     }));
                 }
@@ -743,7 +792,7 @@
                     this.saveVolume(savedVolume);
                     this._volumeInitialized = true;
                 }
-                // 一起看 loads room items stopped; the room starts them together.
+                // SyncPlay loads room items stopped; the room starts them together.
                 const autoplay = !window.TigerestWatch?.loadPaused?.(options.item?.Id);
                 player.load(authorizedStreamUrl(val, options.item, this.connectionManager),
                     { startMilliseconds: ms, autoplay },
@@ -751,8 +800,20 @@
                     audioRelIndex,
                     subtitleParam,
                     (loaded) => {
+                        if (loaded && this._hdrSubtitleSwap != null && this._currentPlayOptions === options) {
+                            const swapped = this._hdrSubtitleSwap;
+                            // Sync Jellyfin's playback state and subtitle menu to the chosen track.
+                            // The callback to setSubtitleStreamIndex is not a new user request:
+                            // the track is already selected (or loading) and stays untouched.
+                            setTimeout(() => {
+                                this._hdrSwapSync = swapped;
+                                try { this.playbackManager?.setSubtitleStreamIndex?.(swapped, this); }
+                                catch (error) { console.warn('[MPV] subtitle state not updated'); }
+                                finally { this._hdrSwapSync = null; }
+                            }, 0);
+                        }
                         if (loaded) resolve();
-                        else reject(new Error('mpv 拒绝了媒体加载命令'));
+                        else reject(new Error(purefinT('player.mpvRefusedToLoadThe')));
                     });
                 // The load has cleared the previous item's marker.
                 this.publishIntroSkip(options);
@@ -777,7 +838,7 @@
                 if (mode === 'None') return;
                 const services = await window.Emby.importModule('./modules/registrationservices/registrationservices.js');
                 await (services.default || services).validateFeature('dvr', {viewOnly: true, showDialog: false, serverId});
-                // 一起看 turns a jump into a seek for the whole room: there the
+                // SyncPlay turns a jump into a seek for the whole room: there the
                 // button stays, and skipping is left to whoever presses it.
                 if (this._currentPlayOptions === options && this._sessionActive)
                     player.setIntroSkip({start: intro.start, end: intro.end,
@@ -788,8 +849,27 @@
             }
         }
 
+        /**
+         * PureFin: offer a Jellyfin media segment (Intro, Outro, Recap, Preview, Commercial)
+         * as a native player button. Whether to ask or auto-skip is decided by jellyfin-web
+         * based on the user's "Media Segment Actions" setting.
+         * @private
+         */
+        publishSegmentPrompt(segment) {
+            const player = window.api?.player;
+            if (!segment || typeof player?.setIntroSkip !== 'function' || !this._sessionActive) return;
+            // A transcode with start offset runs on its own clock (same as Emby markers).
+            if (this._currentPlayOptions?.transcodingOffsetTicks) return;
+            const start = Number(segment.StartTicks) / 1e7, end = Number(segment.EndTicks) / 1e7;
+            if (!(start >= 0 && end > start)) return;
+            const labels = {Intro: purefinT('player.skipIntro'), Outro: purefinT('player.skipCredits'), Recap: purefinT('player.skipRecap'),
+                Preview: purefinT('player.skipPreview'), Commercial: purefinT('player.skipCommercial')};
+            player.setIntroSkip({start, end, auto: false, label: labels[segment.Type] || purefinT('player.skip')});
+        }
+
         setSubtitleStreamIndex(index) {
             console.log('[MPV] setSubtitleStreamIndex called with index:', index);
+            if (this._hdrSwapSync != null && index === this._hdrSwapSync) return;
             this._subtitleTrackIndexToSetOnPlaying = index;
 
             if (index < 0) {

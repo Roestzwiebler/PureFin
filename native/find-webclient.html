@@ -1,35 +1,35 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tigerest Theater / 大河影院</title>
+    <title>PureFin</title>
     <link rel="stylesheet" href="find-webclient.css">
 </head>
 <body>
     <button id="settings-button" type="button" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8.4" stroke-width="3.2" stroke-dasharray="3.3 3.297" transform="rotate(-11.25 12 12)"/><circle cx="12" cy="12" r="5.5" stroke-width="3.4"/></svg>
-        <span>设置</span>
+        <span data-i18n="common.settings">Settings</span>
     </button>
     <div id="container">
-        <img class="logo" src="logo.png" alt="Tigerest Theater / 大河影院">
+        <img class="logo" src="logo.png" alt="PureFin">
         <section id="usage-choice" aria-labelledby="usage-title" hidden>
-            <p class="eyebrow">欢迎来到大河影院</p>
-            <h1 id="usage-title" tabindex="-1">你的影院，从这里开始</h1>
-            <p class="intro">先选择使用方式</p>
+            <p class="eyebrow" data-i18n="server.welcome">Welcome to PureFin</p>
+            <h1 id="usage-title" tabindex="-1" data-i18n="server.connectHeading">Connect to your Jellyfin server</h1>
+            <p class="intro" data-i18n="server.howToUse">How do you want to use the app?</p>
             <div class="server-options">
                 <button id="choose-local" class="server-option" type="button">
                     <span class="option-number" aria-hidden="true">01</span>
                     <span class="option-text">
-                        <span class="option-title">本地播放</span>
-                        <span class="option-detail">本机文件、局域网共享（SMB）、离线下载的媒体</span>
+                        <span class="option-title" data-i18n="server.localPlayback">Local playback</span>
+                        <span class="option-detail" data-i18n="server.localPlaybackDetail">Local files, network shares (SMB), offline media</span>
                     </span>
                     <span class="option-arrow" aria-hidden="true">↗</span>
                 </button>
                 <button id="choose-server" class="server-option" type="button">
                     <span class="option-number" aria-hidden="true">02</span>
                     <span class="option-text">
-                        <span class="option-title">连接媒体服务器</span>
+                        <span class="option-title" data-i18n="server.connectMediaServer">Connect to a media server</span>
                         <span class="option-detail">Emby / Jellyfin</span>
                     </span>
                     <span class="option-arrow" aria-hidden="true">↗</span>
@@ -37,60 +37,65 @@
             </div>
         </section>
         <section id="local-choice" aria-labelledby="local-title" hidden>
-            <button id="local-back-button" class="text-button" type="button">← 返回选择使用方式</button>
-            <h1 id="local-title" tabindex="-1">本地播放</h1>
-            <p id="local-notice" role="status" hidden>正在作为本地播放器使用，没有连接媒体服务器。需要媒体库时，请返回并选择“连接媒体服务器”。</p>
-            <button id="open-local-files" class="primary-action" type="button">打开本地视频</button>
-            <button id="open-offline-media" class="secondary-action" type="button">打开离线媒体</button>
+            <button id="local-back-button" class="text-button" type="button" data-i18n="server.backToChoice">← Back to the choice</button>
+            <h1 id="local-title" tabindex="-1" data-i18n="server.localPlayback">Local playback</h1>
+            <p id="local-notice" role="status" hidden data-i18n="server.localPlayerNotice">The app is running as a local player without a media server.</p>
+            <button id="open-local-files" class="primary-action" type="button" data-i18n="menu.openLocalVideo">Open local video</button>
+            <button id="open-offline-media" class="secondary-action" type="button" data-i18n="server.openOfflineMedia">Open offline media</button>
             <div class="local-help">
-                <p id="share-help-windows">局域网共享（SMB）里的视频：在文件选择窗口的地址栏输入共享路径即可打开，例如 <code>\\server\share</code>。</p>
-                <p id="share-help-mac" hidden>局域网共享（SMB）里的视频：先在“访达”中连接该共享，再从文件选择窗口打开。</p>
-                <p>也可以把视频文件拖到大河影院的程序图标上，或者在文件上使用“打开方式”。</p>
+                <p id="share-help-windows"><span data-i18n="server.smbWindowsHelp">Videos from network shares (SMB): enter the path in the file dialog, e.g.</span> <code>\\server\share</code>.</p>
+                <p id="share-help-mac" hidden data-i18n="server.smbMacHelp">Connect network shares (SMB) in the Finder first.</p>
+                <p data-i18n="server.openWithHelp">Video files can also be started with “Open with”.</p>
             </div>
         </section>
         <section id="server-choice" aria-labelledby="choice-title" hidden>
-            <button id="server-back-button" class="text-button" type="button" hidden>← 返回选择使用方式</button>
-            <p class="eyebrow">欢迎来到大河影院</p>
-            <h1 id="choice-title" tabindex="-1">你的影院，从这里开始</h1>
-            <p class="intro">选择要连接的媒体服务器</p>
+            <button id="server-back-button" class="text-button" type="button" hidden data-i18n="server.backToChoice">← Back to the choice</button>
+            <p class="eyebrow" data-i18n="server.welcome">Welcome to PureFin</p>
+            <h1 id="choice-title" tabindex="-1" data-i18n="server.connectHeading">Connect to your Jellyfin server</h1>
+            <p class="intro" data-i18n="server.chooseTitle">Choose a server</p>
             <section id="saved-servers" aria-labelledby="saved-title" hidden>
-                <h2 id="saved-title">连接过的自建服务器</h2>
-                <p class="saved-help">移除只影响此列表，不会退出登录，也不会删除服务器上的内容。</p>
+                <h2 id="saved-title" data-i18n="server.savedServers">Previously connected servers</h2>
+                <p class="saved-help" data-i18n="server.savedServersHelp">Removing only affects this list, your sign-in and the content on the server are kept.</p>
                 <ul id="saved-server-list"></ul>
             </section>
             <div class="server-options">
-                <button id="choose-tigerest" class="server-option" type="button" aria-describedby="choice-description">
-                    <span class="option-number" aria-hidden="true">01</span>
-                    <span id="tigerest-current" class="option-badge" hidden>当前</span>
-                    <span>连接大河李斯特专属<br>EMBY 服务器</span>
-                    <span class="option-arrow" aria-hidden="true">↗</span>
-                </button>
+                <!-- PureFin: no third-party server recommendations -->
                 <button id="choose-custom" class="server-option" type="button" aria-describedby="choice-description">
-                    <span class="option-number" aria-hidden="true">02</span>
-                    <span>添加或连接自建<br>Emby / Jellyfin 服务器</span>
+                    <span class="option-number" aria-hidden="true">01</span>
+                    <span><span data-i18n="server.addOrConnectLine1">Add or connect a</span><br><span data-i18n="server.addOrConnectLine2">Jellyfin server</span></span>
                     <span class="option-arrow" aria-hidden="true">↗</span>
                 </button>
             </div>
-            <p id="choice-description" aria-live="polite">请选择你要连接的服务器。</p>
+            <p id="choice-description" aria-live="polite" data-i18n="server.chooseDescription">Choose the server you want to connect to.</p>
         </section>
         <form id="connect-form" hidden>
-            <button id="back-button" class="text-button" type="button">← 返回选择服务器</button>
+            <button id="back-button" class="text-button" type="button" data-i18n="server.backToServerList">← Back to server selection</button>
             <h1 id="title"></h1>
-            <p class="address-help">输入服务器域名或 IP，可包含端口和子路径。未填写协议时使用 http；HTTPS 服务器请以 https:// 开头。</p>
-            <label class="sr-only" for="address">Emby / Jellyfin 服务器地址</label>
+            <p class="address-help" data-i18n="server.addressHelp">Domain or IP of the server, with port and subpath if needed. Without a scheme http is used, start HTTPS servers with https://.</p>
+            <label class="sr-only" for="address" data-i18n="server.addressLabel">Jellyfin server address</label>
             <input type="text" id="address" spellcheck="false" autocomplete="url" inputmode="url">
             <div class="connection-progress"><span id="spinner" hidden></span><span id="connection-status" role="status"></span></div>
             <p id="connection-error" role="alert" hidden></p>
             <button id="connect-button" type="submit"></button>
         </form>
-        <button id="cancel-switch-button" class="text-button" type="button" hidden>取消切换，返回当前服务器</button>
+        <button id="cancel-switch-button" class="text-button" type="button" hidden data-i18n="server.cancelSwitch">Cancel and return to the current server</button>
         <div id="client-actions" hidden>
-            <button id="local-files-button" class="text-button" type="button" hidden>打开本地视频</button>
-            <button id="offline-button" class="text-button" type="button">打开离线媒体</button>
+            <button id="local-files-button" class="text-button" type="button" hidden data-i18n="menu.openLocalVideo">Open local video</button>
+            <button id="offline-button" class="text-button" type="button" data-i18n="server.openOfflineMedia">Open offline media</button>
         </div>
     </div>
+    <script>
+        (function () {
+            const lang = window.__tigerestBootstrap?.language;
+            if (lang) document.documentElement.lang = lang;
+            if (typeof window.purefinT !== 'function') return;
+            for (const el of document.querySelectorAll('[data-i18n]')) {
+                const key = el.getAttribute('data-i18n');
+                if (key) el.textContent = window.purefinT(key);
+            }
+        })();
+    </script>
     <script src="serverHistory.js"></script>
-    <script src="find-webclient.lang.js"></script>
     <script src="find-webclient.js"></script>
 </body>
 </html>

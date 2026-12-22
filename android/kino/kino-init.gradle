@@ -1,0 +1,8 @@
+// PureFin: keep build outputs and JNI libs outside the repository directory.
+def base = new File(System.getenv('KINO_BUILD_DIR') ?: (System.getProperty('user.home') + '/.cache/purefin-build'))
+def jni = System.getenv('KINO_JNILIBS') ?: (System.getProperty('user.home') + '/.cache/purefin-deps/jniLibs')
+gradle.beforeProject { p ->
+    p.layout.buildDirectory.set(new File(base, p.path == ':' ? 'root' : p.name))
+    p.plugins.withId('com.android.application') { p.android.sourceSets.main.jniLibs.srcDir(jni) }
+    p.tasks.withType(Test).configureEach { testLogging { events 'failed'; exceptionFormat 'full' } }
+}

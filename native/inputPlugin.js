@@ -41,17 +41,17 @@ class inputPlugin {
                 };
 
                 if (this.streamingBitratePending) {
-                    api.player.notifyStreamingBitrateResult(bitrate, false, '上一次品质切换尚未完成');
+                    api.player.notifyStreamingBitrateResult(bitrate, false, purefinT('player.theLastQualityChangeIs'));
                     return;
                 }
                 if (!Number.isSafeInteger(bitrate) || bitrate < 0) {
-                    report(false, '无效的码率档位');
+                    report(false, purefinT('player.invalidBitrate'));
                     return;
                 }
 
                 const currentPlayer = playbackManager._currentPlayer;
                 if (!currentPlayer || typeof playbackManager.setMaxStreamingBitrate !== 'function') {
-                    report(false, '当前没有可切换的 Emby 播放流');
+                    report(false, purefinT('player.noStreamThatCanBe'));
                     return;
                 }
 
@@ -64,7 +64,7 @@ class inputPlugin {
                     }, currentPlayer);
                 } catch (error) {
                     console.error('PlayerMedia: streaming bitrate switch failed:', error);
-                    report(false, error?.message || '无法发起品质切换');
+                    report(false, error?.message || purefinT('player.theQualityCannotBeChanged'));
                     return;
                 }
 
@@ -72,7 +72,7 @@ class inputPlugin {
                     report(true);
                 }).catch(error => {
                     console.error('PlayerMedia: streaming bitrate switch failed:', error);
-                    report(false, error?.message || 'Emby 服务器拒绝了品质切换');
+                    report(false, error?.message || purefinT('player.theServerRefusedTheQuality'));
                 });
             };
             this.streamingBitrateSignal.connect(this.onStreamingBitrateRequested);

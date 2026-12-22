@@ -27,12 +27,12 @@
         } catch (_) { /* named from the address alone */ }
         const streams = (item?.MediaSources || []).flatMap(source => source.MediaStreams || []);
         const stream = streams.find(one => one.Type === 'Subtitle' && one.Index === subtitle.index);
-        const base = String(item?.FileName || item?.Name || `媒体 ${itemId}`).replace(/\.[A-Za-z0-9]{1,5}$/, '');
+        const base = String(item?.FileName || item?.Name || purefinT('offline.itemFallback', { id: itemId })).replace(/\.[A-Za-z0-9]{1,5}$/, '');
         const label = stream?.Language || String(subtitle.index);
         await window.NativeShell.downloadFile({
             url: new URL(rawUrl, window.location.href).href,
             itemId,
-            title: `${item?.Name || base} · 字幕 ${stream?.DisplayTitle || label}`,
+            title: purefinT('offline.subtitleTitle', { name: item?.Name || base, subtitle: stream?.DisplayTitle || label }),
             fileName: `${base}.${label}.${subtitle.codec}`
         });
         window.tigerestOpenOfflineLibrary();
@@ -86,7 +86,7 @@
         // until playback info probes the stream, but the download is the media.
         const container = [sourceContainer, item?.Container, item?.MediaSources?.[0]?.Container]
             .map(value => String(value || '').split(',')[0].trim()).find(value => value && value.toLowerCase() !== 'strm') || 'media';
-        const title = item?.Name || `媒体 ${itemId}`;
+        const title = item?.Name || purefinT('offline.itemFallback', { id: itemId });
         const fileName = (item?.FileName || `${title}.${container}`).replace(/\.strm$/i, `.${container}`);
         await window.NativeShell.downloadFile({
             url: downloadUrl,
@@ -110,7 +110,7 @@
         const hookedAnchorDispatch = function(event) {
             if (event?.type === 'click' && getNativeDownloadId(this.href)) {
                 enqueueNativeDownload(this.href).catch(() => {
-                    console.error('Tigerest Theater: unable to start offline download');
+                    console.error('PureFin: unable to start offline download');
                 });
                 return true;
             }
@@ -179,15 +179,15 @@
         };
 
         const heading = document.createElement('h1');
-        heading.textContent = '离线媒体';
+        heading.textContent = purefinT('offline.offlineMedia');
         overlay.appendChild(heading);
         const hint = document.createElement('p');
-        hint.textContent = '下载文件只保存在当前客户端用户目录中，不会修改服务器媒体。';
+        hint.textContent = purefinT('offline.downloadsAreStoredOnlyIn');
         overlay.appendChild(hint);
 
         const list = document.createElement('div');
         overlay.appendChild(list);
-        overlay.appendChild(createButton('关闭', close));
+        overlay.appendChild(createButton(purefinT('common.close'), close));
         document.body.appendChild(overlay);
 
         const render = async supplied => {
@@ -195,7 +195,7 @@
             list.replaceChildren();
             if (!items.length) {
                 const empty = document.createElement('p');
-                empty.textContent = '暂无离线媒体。请在媒体详情页使用下载按钮。';
+                empty.textContent = purefinT('offline.noOfflineMediaYetUse');
                 list.appendChild(empty);
                 return;
             }
@@ -221,17 +221,16 @@
                 const controls = document.createElement('div');
                 controls.style.marginTop = '.6em';
                 if (item.status === 'completed' && SUBTITLE_FILE.test(item.fileName || '')) {
-                    // A subtitle is not played on its own: show where it was saved.
                     if (window.api.system.revealDownload)
-                        controls.appendChild(createButton('打开所在文件夹', () => window.api.system.revealDownload(item.id)));
+                        controls.appendChild(createButton(purefinT('offline.openFolder'), () => window.api.system.revealDownload(item.id)));
                 } else if (item.status === 'completed') {
-                    controls.appendChild(createButton('播放', () => playOffline(item.id, close)));
+                    controls.appendChild(createButton(purefinT('offline.play'), () => playOffline(item.id, close)));
                 } else if (item.status === 'downloading') {
-                    controls.appendChild(createButton('暂停', () => window.api.system.pauseDownload(item.id)));
+                    controls.appendChild(createButton('Pause', () => window.api.system.pauseDownload(item.id)));
                 } else if (item.status === 'paused') {
-                    controls.appendChild(createButton('继续', () => window.api.system.resumeDownload(item.id)));
+                    controls.appendChild(createButton(purefinT('offline.resume'), () => window.api.system.resumeDownload(item.id)));
                 }
-                controls.appendChild(createButton('删除', () => window.api.system.removeDownload(item.id), true));
+                controls.appendChild(createButton(purefinT('offline.delete'), () => window.api.system.removeDownload(item.id), true));
                 row.appendChild(controls);
                 list.appendChild(row);
             }

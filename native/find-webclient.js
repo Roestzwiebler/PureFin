@@ -1,9 +1,6 @@
-const DEFAULT_LOCAL_SERVER_IP = '192.168.5.150';
-const DEFAULT_LOCAL_SERVER = `http://${DEFAULT_LOCAL_SERVER_IP}:8095/`;
-const DEFAULT_REMOTE_SERVER = 'https://nas.tigerest.top:18445/';
+// PureFin: no hardcoded developer servers; only the user's own address.
 const descriptions = {
-    tigerest: '连接大河李斯特专属 EMBY 服务器。服务器访问权限及说明详见 B站充电页面。',
-    custom: '连接你自己搭建的 Emby 或 Jellyfin 服务器。本应用只是播放器，不包含服务器，也不提供自建服务器的影视资源。',
+    custom: purefinT('server.connectToYourOwnJellyfin'),
 };
 const el = id => document.getElementById(id);
 let isConnecting = false;
@@ -47,7 +44,7 @@ window.tigerestServerSelectionBack = () => {
 window.tigerestServerSelectionFailed = () => {
     committingSelection = false;
     showChoices();
-    el('choice-description').textContent = '服务器网页加载失败，请重新选择服务器并检查地址。';
+    el('choice-description').textContent = purefinT('server.theServerPageCouldNot');
     return true;
 };
 
@@ -62,30 +59,25 @@ async function editServerAddress() {
             el('connect-button').disabled = !value.trim();
         }
     } catch {
-        el('connection-error').textContent = '无法打开地址编辑器，请重试。';
+        el('connection-error').textContent = purefinT('server.couldNotOpenTheAddress');
         el('connection-error').hidden = false;
     } finally { editingAddress = false; }
 }
 
 function normalizeServer(input) {
     let value = (input || '').trim();
-    if (!value) throw new Error('请填写你的 Emby 或 Jellyfin 服务器地址。');
+    if (!value) throw new Error(purefinT('server.pleaseEnterTheAddressOf'));
     if (!/^[a-z][a-z\d+.-]*:\/\//i.test(value)) value = 'http://' + value;
     let url;
-    try { url = new URL(value); } catch { throw new Error('地址格式不正确，请填写完整的主机和端口。'); }
+    try { url = new URL(value); } catch { throw new Error(purefinT('server.invalidAddressPleaseEnterThe')); }
     if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) {
-        throw new Error('请使用 HTTP 或 HTTPS 服务器地址，不要在地址中填写账号密码。');
+        throw new Error(purefinT('server.pleaseUseAnHttpOr'));
     }
     return url.href;
 }
 
 function isTigerestDefaultServer(server) {
-    try {
-        const url = new URL(normalizeServer(server));
-        // A profile saved before the HTTPS address still counts, so it moves to the new one.
-        return url.hostname === DEFAULT_LOCAL_SERVER_IP ? url.port === '8095'
-            : url.hostname === 'nas.tigerest.top' && ['8095', '18445'].includes(url.port);
-    } catch { return false; }
+    return false;
 }
 
 function setConnecting(active) {
@@ -93,13 +85,13 @@ function setConnecting(active) {
     el('address').disabled = active;
     el('spinner').hidden = !active;
     el('connect-button').disabled = active || !el('address').value.trim();
-    el('connect-button').textContent = active ? '正在连接…' : '连接服务器';
+    el('connect-button').textContent = active ? purefinT('server.connecting') : purefinT('server.connect');
     el('connect-form').setAttribute('aria-busy', String(active));
 }
 
 function showManualConnection(address = '', error = '') {
     showScreen('form');
-    el('title').textContent = mode === 'custom' ? '连接自建 Emby / Jellyfin 服务器' : '连接大河专属 EMBY';
+    el('title').textContent = purefinT('server.connectToAJellyfinServer');
     el('address').value = address;
     el('connection-error').textContent = error;
     el('connection-error').hidden = !error;
@@ -121,7 +113,7 @@ function showChoices() {
     cancelConnection();
     replacingKey = null;
     showScreen('servers');
-    el('choice-description').textContent = '请选择你要连接的服务器。';
+    el('choice-description').textContent = purefinT('server.chooseDescription');
     renderSavedServers();
 }
 
@@ -167,7 +159,6 @@ function displayAddress(address) {
 // and are rendered as text only.
 function renderSavedServers() {
     const servers = savedServers();
-    el('tigerest-current').hidden = !servers.some(server => server.mode === 'tigerest' && server.current);
     const items = servers.filter(server => server.mode === 'custom').map(server => {
         const busy = listConnecting === server.key, error = cardErrors.get(server.key) || '';
         const label = server.name || displayAddress(server.address);
@@ -178,11 +169,11 @@ function renderSavedServers() {
         open.disabled = isConnecting || committingSelection;
         const kind = server.kind === 'jellyfin' ? 'Jellyfin' : server.kind === 'emby' ? 'Emby' : '';
         open.append(node('span', 'saved-server-name', label),
-            node('span', 'saved-server-meta', [kind, server.name && displayAddress(server.address)].filter(Boolean).join(' · ') || '连接后识别服务器类型'));
-        if (server.current) open.append(node('span', 'saved-server-tag', '当前'));
-        open.setAttribute('aria-label', `连接 ${label}${server.current ? '（当前服务器）' : ''}`);
+            node('span', 'saved-server-meta', [kind, server.name && displayAddress(server.address)].filter(Boolean).join(' · ') || purefinT('server.theServerTypeIsDetected')));
+        if (server.current) open.append(node('span', 'saved-server-tag', purefinT('server.current')));
+        open.setAttribute('aria-label', (server.current ? purefinT('server.connectToCurrent', { label }) : purefinT('server.connectTo', { label })));
         open.addEventListener('click', () => connectSaved(server));
-        const status = node('p', 'saved-server-status' + (error ? ' is-error' : ''), busy ? '正在连接…' : error);
+        const status = node('p', 'saved-server-status' + (error ? ' is-error' : ''), busy ? purefinT('server.connecting') : error);
         status.setAttribute('role', error ? 'alert' : 'status');
         status.hidden = !busy && !error;
         const actions = node('div', 'saved-server-actions'), confirm = node('div', 'saved-server-confirm');
@@ -195,19 +186,19 @@ function renderSavedServers() {
             return button;
         };
         if (busy) {
-            const cancel = action('取消', () => cancelConnection());
+            const cancel = action(purefinT('server.cancel'), () => cancelConnection());
             cancel.disabled = false;
             actions.append(cancel);
         } else {
-            if (error) actions.append(action('重试', () => connectSaved(server)));
-            actions.append(action('编辑地址', () => editSaved(server)));
+            if (error) actions.append(action(purefinT('server.tryAgain'), () => connectSaved(server)));
+            actions.append(action(purefinT('server.editAddress'), () => editSaved(server)));
         }
         // The current server is the startup target and cannot be removed.
         if (!server.current && !busy) {
-            const remove = action('移除', () => { actions.hidden = true; confirm.hidden = false; keep.focus(); }, ' is-danger');
-            const keep = action('保留', () => { confirm.hidden = true; actions.hidden = false; remove.focus(); });
-            confirm.append(node('p', '', `从列表移除“${label}”？不会退出登录，也不会删除服务器上的内容。`),
-                action('确认移除', () => forgetSaved(server.key), ' is-danger'), keep);
+            const remove = action(purefinT('server.remove'), () => { actions.hidden = true; confirm.hidden = false; keep.focus(); }, ' is-danger');
+            const keep = action(purefinT('server.keep'), () => { confirm.hidden = true; actions.hidden = false; remove.focus(); });
+            confirm.append(node('p', '', purefinT('server.confirmRemoveMessage', { label })),
+                action(purefinT('server.confirmRemoval'), () => forgetSaved(server.key), ' is-danger'), keep);
             actions.append(remove);
         }
         item.append(open, status, actions, confirm);
@@ -256,7 +247,7 @@ async function connectServers(servers, {card = null, mode: attemptMode = mode, r
         try {
             const server = normalizeServer(input);
             el('address').value = server;
-            el('connection-status').textContent = `正在连接 ${server}`;
+            el('connection-status').textContent = purefinT('server.connectingTo', { server });
             const resolvedUrl = await window.jmpCheckServerConnectivity(server);
             if (generation !== connectionGeneration) return;
             if (window.api.system.finishServerSelection) {
@@ -268,7 +259,7 @@ async function connectServers(servers, {card = null, mode: attemptMode = mode, r
                 const remembered = window.TigerestServerHistory && 'knownServers' in main
                     ? window.TigerestServerHistory.remember(main.knownServers || '', {mode: attemptMode, address: server, replacing, current: currentServer()}) : '';
                 const accepted = await window.api.system.finishServerSelection(server, attemptMode, resolvedUrl, remembered);
-                if (accepted === false) throw new Error('无法切换服务器，请重试');
+                if (accepted === false) throw new Error(purefinT('server.couldNotChangeTheServer'));
                 return;
             }
             // Keep the address and external port chosen by this user.
@@ -279,10 +270,10 @@ async function connectServers(servers, {card = null, mode: attemptMode = mode, r
         } catch (failure) {
             committingSelection = false;
             if (generation !== connectionGeneration) return;
-            error = failure.message || '无法连接服务器';
+            error = failure.message || purefinT('server.cannotReachTheServer');
         }
     }
-    const message = `${error}。请检查地址、端口及当前网络是否能访问该服务器。`;
+    const message = purefinT('server.connectionErrorDetail', { error });
     if (card) {
         // A saved server that is offline keeps its card and the rest of the list.
         cardErrors.set(card, message);
@@ -302,15 +293,9 @@ async function chooseMode(selected) {
     replacingKey = null;
     const saved = window.jmpInfo.settings.main.userWebClient || '';
     showManualConnection(mode === 'custom' && !isTigerestDefaultServer(saved) ? saved : '');
-    if (mode === 'tigerest') {
-        const generation = connectionGeneration;
-        const onLan = await window.api.system.isAddressOnLocalSubnet(DEFAULT_LOCAL_SERVER_IP);
-        if (generation !== connectionGeneration || mode !== 'tigerest') return;
-        await connectServers(onLan ? [DEFAULT_LOCAL_SERVER, DEFAULT_REMOTE_SERVER] : [DEFAULT_REMOTE_SERVER], {mode: 'tigerest', replacing: null});
-    }
 }
 
-for (const selected of ['tigerest', 'custom']) {
+for (const selected of ['custom']) {
     const button = el(`choose-${selected}`);
     button.addEventListener('click', () => chooseMode(selected));
     for (const event of ['mouseenter', 'focus']) {
@@ -360,9 +345,9 @@ document.addEventListener('keydown', event => {
     // until it answers.
     const mobile = !!window.tigerestAndroidApi || !!window.tigerestIPadApi;
     showScreen(explicitChoice || mobile ? 'servers' : '');
-    el('choose-tigerest').disabled = el('choose-custom').disabled = true;
+    el('choose-custom').disabled = true;
     await window.apiPromise;
-    el('choose-tigerest').disabled = el('choose-custom').disabled = false;
+    el('choose-custom').disabled = false;
     usageAvailable = !!window.tigerestLocalPlayerAvailable?.();
     el('server-back-button').hidden = !usageAvailable;
     el('cancel-switch-button').hidden = !explicitChoice || window.history.length < 2;
@@ -393,18 +378,12 @@ document.addEventListener('keydown', event => {
             return showScreen('local');
         }
         showChoices();
-        el('choice-description').textContent = '正在作为本地播放器使用，没有连接媒体服务器。需要媒体库时，请选择要连接的服务器。';
+        el('choice-description').textContent = purefinT('server.theAppIsRunningAs');
         return;
     }
-    if (!['tigerest', 'custom'].includes(mode)) return usageAvailable ? showUsage() : showChoices();
+    if (mode === 'tigerest') mode = '';
+    if (mode !== 'custom') return usageAvailable ? showUsage() : showChoices();
     main.serverConnectionMode = mode;
     showManualConnection(saved);
-    if (mode === 'custom') {
-        if (saved) await connectServers([saved]);
-    } else {
-        const generation = connectionGeneration;
-        const onLan = await window.api.system.isAddressOnLocalSubnet(DEFAULT_LOCAL_SERVER_IP);
-        if (generation !== connectionGeneration || mode !== 'tigerest') return;
-        await connectServers(onLan ? [DEFAULT_LOCAL_SERVER, DEFAULT_REMOTE_SERVER] : [DEFAULT_REMOTE_SERVER]);
-    }
+    if (saved) await connectServers([saved]);
 })();

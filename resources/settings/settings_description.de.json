@@ -1,0 +1,2293 @@
+[
+ {
+  "section": "__meta__",
+  "version": 11
+ },
+ {
+  "section": "state",
+  "hidden": true,
+  "storage": true,
+  "values": [
+   {
+    "value": "geometry",
+    "default": "",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "section": "main",
+  "order": 1,
+  "values": [
+   {
+    "value": "webMode",
+    "default": "desktop",
+    "hidden": true,
+    "possible_values": [
+     [
+      "desktop",
+      "desktop"
+     ],
+     [
+      "tv",
+      "tv"
+     ]
+    ]
+   },
+   {
+    "value": "layout",
+    "default": "desktop",
+    "hidden": true,
+    "possible_values": [
+     [
+      "desktop",
+      "desktop"
+     ],
+     [
+      "tv",
+      "tv"
+     ]
+    ]
+   },
+   {
+    "value": "fullscreen",
+    "hidden": true,
+    "default": false,
+    "platforms_excluded": "oe"
+   },
+   {
+    "value": "minimizeOnDefocus",
+    "default": false,
+    "platforms": [
+     "windows"
+    ],
+    "hidden": true
+   },
+   {
+    "value": "alwaysOnTop",
+    "display_name": "alwaysOnTop",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "autoFaultReports",
+    "display_name": "autoFaultReports",
+    "help": "",
+    "default": true,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "hdmi_poweron",
+    "default": false,
+    "hidden": true,
+    "platforms": [
+     "oe_rpi"
+    ]
+   },
+   {
+    "value": "disablemouse",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "logLevel",
+    "default": "debug",
+    "hidden": true,
+    "possible_values": [
+     [
+      "debug",
+      "debug"
+     ],
+     [
+      "info",
+      "info"
+     ],
+     [
+      "warn",
+      "warn"
+     ],
+     [
+      "error",
+      "error"
+     ],
+     [
+      "fatal",
+      "fatal"
+     ],
+     [
+      "disable",
+      "disable"
+     ]
+    ]
+   },
+   {
+    "value": "useOpenGL",
+    "display_name": "useOpenGL",
+    "help": "",
+    "default": false,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "showPowerOptions",
+    "default": true,
+    "hidden": true
+   },
+   {
+    "value": "useSystemVideoCodecs",
+    "default": [
+     {
+      "value": true,
+      "platforms": [
+       "oe"
+      ]
+     },
+     {
+      "value": false
+     }
+    ],
+    "hidden": true
+   },
+   {
+    "value": "forceFSScreen",
+    "display_name": "forceFSScreen",
+    "help": "",
+    "platforms_excluded": [
+     "oe"
+    ],
+    "default": ""
+   },
+   {
+    "value": "forceAlwaysFS",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "sdlEnabled",
+    "default": true,
+    "hidden": true
+   },
+   {
+    "value": "checkForUpdates",
+    "display_name": "checkForUpdates",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "localSearch",
+    "display_name": "localSearch",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "animeWall",
+    "display_name": "animeWall",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "animeMetadata",
+    "display_name": "animeMetadata",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "enableInputRepeat",
+    "display_name": "enableInputRepeat",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "ignoreSSLErrors",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "autodetectCertBundle",
+    "display_name": "autodetectCertBundle",
+    "help": "",
+    "default": true,
+    "platforms": [
+     "linux"
+    ]
+   },
+   {
+    "value": "userWebClient",
+    "default": "",
+    "hidden": true
+   },
+   {
+    "value": "serverConnectionMode",
+    "default": "",
+    "hidden": true
+   },
+   {
+    "value": "knownServers",
+    "default": "",
+    "hidden": true
+   },
+   {
+    "value": "onboardingTour",
+    "default": "",
+    "hidden": true
+   },
+   {
+    "value": "enableWindowsMediaIntegration",
+    "display_name": "enableWindowsMediaIntegration",
+    "default": true,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "enableWindowsTaskbarIntegration",
+    "display_name": "enableWindowsTaskbarIntegration",
+    "default": true,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "enableWindowsTrayIcon",
+    "display_name": "enableWindowsTrayIcon",
+    "default": false,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "enableMPV",
+    "display_name": "MPV-Player verwenden",
+    "help": "Video und Audio mit MPV abspielen. Ausgeschaltet wird der HTML5-Player der Website genutzt; wirkt nach einem Neustart der App.",
+    "default": true
+   }
+  ]
+ },
+ {
+  "section": "appearance",
+  "order": 1,
+  "values": [
+   {
+    "value": "accent",
+    "default": "#38D9FF",
+    "display_name": "Akzentfarbe",
+    "help": "Farbe für Auswahl, Fortschrittsbalken und Fokus im Player und in den Einstellungen. Standard: PureFin Aqua."
+   },
+   {
+    "value": "builtInTheme",
+    "default": false,
+    "display_name": "Integriertes Design aktivieren",
+    "help": "Wendet das eingebaute Glas- und Hintergrund-Design auf die Jellyfin-Weboberfläche an. Standardmäßig aus, damit die unveränderte Jellyfin-Website angezeigt wird."
+   }
+  ]
+ },
+ {
+  "section": "home",
+  "order": 2,
+  "values": [
+   {
+    "value": "startupFullscreen",
+    "default": false,
+    "display_name": "startupFullscreen",
+    "help": "",
+    "platforms_excluded": [
+     "android",
+     "oe"
+    ]
+   },
+   {
+    "value": "displayOrder",
+    "default": "resume",
+    "display_name": "displayOrder",
+    "help": "",
+    "possible_values": [
+     [
+      "resume",
+      "resume"
+     ],
+     [
+      "recent",
+      "recent"
+     ],
+     [
+      "release",
+      "release"
+     ],
+     [
+      "rating",
+      "rating"
+     ]
+    ]
+   },
+   {
+    "value": "summaryEntry",
+    "default": "continue",
+    "display_name": "summaryEntry",
+    "help": "",
+    "possible_values": [
+     [
+      "continue",
+      "continue"
+     ],
+     [
+      "favorites",
+      "favorites"
+     ]
+    ]
+   },
+   {
+    "value": "themeSongs",
+    "default": true,
+    "display_name": "themeSongs",
+    "help": ""
+   },
+   {
+    "value": "libraryLayout",
+    "default": "",
+    "hidden": true,
+    "help": ""
+   }
+  ]
+ },
+ {
+  "section": "audio",
+  "order": 2,
+  "values": [
+   {
+    "value": "devicetype",
+    "display_name": "devicetype",
+    "help": "",
+    "default": "basic",
+    "possible_values": [
+     [
+      "basic",
+      "basic"
+     ],
+     [
+      "spdif",
+      "S/PDIF"
+     ],
+     [
+      "hdmi",
+      "HDMI"
+     ]
+    ]
+   },
+   {
+    "value": "channels",
+    "display_name": "Maximale Kanäle",
+    "help": "Begrenzt die Zahl der Audiokanäle; auf Android standardmäßig automatisch erkannt.",
+    "default": [
+     {
+      "value": "auto",
+      "platforms": [
+       "osx"
+      ]
+     },
+     {
+      "value": "2.0"
+     }
+    ],
+    "possible_values": [
+     [
+      "auto",
+      "Automatisch"
+     ],
+     [
+      "2.0",
+      "Stereo (2.0)"
+     ],
+     [
+      "5.1,2.0",
+      "Bis 5.1 Surround"
+     ],
+     [
+      "7.1,5.1,2.0",
+      "Bis 7.1 Surround"
+     ]
+    ]
+   },
+   {
+    "value": "device",
+    "display_name": "device",
+    "help": "",
+    "default": "auto"
+   },
+   {
+    "value": "normalize",
+    "display_name": "Lautstärke angleichen",
+    "help": "Gleicht Lautheitsunterschiede zwischen Medien automatisch aus.",
+    "default": true
+   },
+   {
+    "value": "exclusive",
+    "display_name": "exclusive",
+    "help": "",
+    "default": false,
+    "platforms": [
+     "osx",
+     "windows"
+    ]
+   },
+   {
+    "value": "passthrough.ac3",
+    "display_name": "passthrough.ac3",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "passthrough.dts",
+    "display_name": "passthrough.dts",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "passthrough.eac3",
+    "display_name": "passthrough.eac3",
+    "help": "",
+    "default": false,
+    "platforms_excluded": [
+     "osx",
+     "oe_rpi"
+    ]
+   },
+   {
+    "value": "passthrough.dts-hd",
+    "display_name": "passthrough.dts-hd",
+    "help": "",
+    "default": false,
+    "platforms_excluded": [
+     "osx",
+     "oe_rpi"
+    ]
+   },
+   {
+    "value": "passthrough.truehd",
+    "display_name": "passthrough.truehd",
+    "help": "",
+    "default": false,
+    "platforms_excluded": [
+     "osx",
+     "oe_rpi"
+    ]
+   }
+  ]
+ },
+ {
+  "section": "video",
+  "order": 3,
+  "values": [
+   {
+    "value": "debug.force_vo",
+    "default": "",
+    "hidden": true
+   },
+   {
+    "value": "refreshrate.auto_switch",
+    "display_name": "refreshrate.auto_switch",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "hdr.auto_switch",
+    "display_name": "hdr.auto_switch",
+    "help": "",
+    "default": true,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "iccProfile",
+    "display_name": "iccProfile",
+    "help": "",
+    "default": "auto",
+    "platforms": [
+     "windows",
+     "osx"
+    ],
+    "possible_values": [
+     [
+      "auto",
+      "auto"
+     ],
+     [
+      "on",
+      "on"
+     ],
+     [
+      "off",
+      "off"
+     ]
+    ]
+   },
+   {
+    "value": "refreshrate.delay",
+    "default": 3,
+    "hidden": true
+   },
+   {
+    "value": "refreshrate.avoid_25hz_30hz",
+    "default": true,
+    "hidden": true
+   },
+   {
+    "value": "aiRife",
+    "display_name": "aiRife",
+    "help": "",
+    "default": false,
+    "platforms": [
+     "osx",
+     "windows"
+    ]
+   },
+   {
+    "value": "aiRifeModel",
+    "display_name": "aiRifeModel",
+    "help": "",
+    "default": "rife-4.25",
+    "platforms": "windows",
+    "possible_values": [
+     [
+      "rife-4.25-lite",
+      "4.25 lite"
+     ],
+     [
+      "rife-4.25",
+      "4.25"
+     ],
+     [
+      "rife-4.25-heavy",
+      "4.25 heavy"
+     ]
+    ]
+   },
+   {
+    "value": "aiRifeTarget",
+    "display_name": "aiRifeTarget",
+    "help": "",
+    "default": 60,
+    "platforms": "windows",
+    "input_type": "number"
+   },
+   {
+    "value": "nativeInterpolation",
+    "display_name": "nativeInterpolation",
+    "help": "",
+    "default": "off",
+    "platforms": [
+     "osx"
+    ],
+    "possible_values": [
+     [
+      "off",
+      "off"
+     ],
+     [
+      "quality",
+      "quality"
+     ],
+     [
+      "efficient",
+      "efficient"
+     ]
+    ]
+   },
+   {
+    "value": "nativeInterpolationTarget",
+    "display_name": "nativeInterpolationTarget",
+    "help": "",
+    "default": "2x",
+    "platforms": [
+     "osx"
+    ],
+    "possible_values": [
+     [
+      "2x",
+      "2x"
+     ],
+     [
+      "60",
+      "60 fps"
+     ],
+     [
+      "display",
+      "display"
+     ]
+    ]
+   },
+   {
+    "value": "autoPictureInPicture",
+    "display_name": "Beim Verlassen der App als Bild im Bild weiterspielen",
+    "help": "Wechselt man während der Wiedergabe zum Startbildschirm oder in eine andere App, läuft das Video automatisch in einem kleinen Systemfenster weiter (Bild im Bild), mit Untertiteln. Ist das aus, pausiert die Wiedergabe beim Verlassen der App; die Schaltfläche „Bild im Bild“ im Player funktioniert weiterhin.",
+    "default": false,
+    "platforms": "ios"
+   },
+   {
+    "value": "vfg",
+    "display_name": "vfg",
+    "help": "",
+    "default": "off",
+    "platforms": "windows",
+    "possible_values": [
+     [
+      "off",
+      "off"
+     ],
+     [
+      "low",
+      "low"
+     ],
+     [
+      "medium",
+      "medium"
+     ],
+     [
+      "high",
+      "high"
+     ]
+    ]
+   },
+   {
+    "value": "vfgFactor",
+    "display_name": "vfgFactor",
+    "help": "",
+    "default": "auto",
+    "platforms": "windows",
+    "possible_values": [
+     [
+      "auto",
+      "auto"
+     ],
+     [
+      "1.5",
+      "1.5×"
+     ],
+     [
+      "2",
+      "2×"
+     ],
+     [
+      "2.5",
+      "2.5×"
+     ],
+     [
+      "3",
+      "3×"
+     ],
+     [
+      "3.5",
+      "3.5×"
+     ],
+     [
+      "4",
+      "4×"
+     ],
+     [
+      "4.5",
+      "4.5×"
+     ],
+     [
+      "5",
+      "5×"
+     ]
+    ]
+   },
+   {
+    "value": "rtxVsr",
+    "display_name": "rtxVsr",
+    "help": "",
+    "default": false,
+    "platforms": "windows"
+   },
+   {
+    "value": "rtxHdr",
+    "display_name": "NVIDIA RTX Video HDR",
+    "help": "",
+    "default": false,
+    "platforms": "windows"
+   },
+   {
+    "value": "hardwareDecoding",
+    "display_name": "Hardware-Dekodierung",
+    "help": "Dekodiert über Android MediaCodec. Bei Problemen den Kopiermodus wählen oder die Hardware-Dekodierung ausschalten.",
+    "default": "copy",
+    "possible_values": [
+     [
+      "safe",
+      "Automatisch, sicher (auto-safe)"
+     ],
+     [
+      "enabled",
+      "Volle Hardware-Dekodierung (auto)",
+      {
+       "platforms_excluded": "osx"
+      }
+     ],
+     [
+      "enabled",
+      "Volle Hardware-Dekodierung (auto)",
+      {
+       "platforms": "osx"
+      }
+     ],
+     [
+      "osx_compat",
+      "osx_compat",
+      {
+       "platforms": "osx"
+      }
+     ],
+     [
+      "copy",
+      "Hardware mit Rückkopie (auto-copy)"
+     ],
+     [
+      "disabled",
+      "Aus"
+     ]
+    ],
+    "platforms_excluded": "oe_rpi"
+   },
+   {
+    "value": "deinterlace",
+    "display_name": "Deinterlacing",
+    "help": "Zeilensprung-Videos (interlaced) entflechten; standardmäßig aus.",
+    "default": false,
+    "platforms_excluded": "oe_rpi"
+   },
+   {
+    "value": "prefer_transcode_to_h265",
+    "display_name": "Beim Transkodieren H.265 bevorzugen",
+    "default": false
+   },
+   {
+    "value": "allow_transcode_to_hevc",
+    "display_name": "Transkodieren nach HEVC erlauben",
+    "help": "Der Server darf Transkodierungen als HEVC ausliefern. Hilft auch, wenn Dolby-Vision-Inhalte fälschlich direkt abgespielt werden.",
+    "default": false
+   },
+   {
+    "value": "force_transcode_hevc",
+    "display_name": "HEVC-Videos immer transkodieren",
+    "default": false
+   },
+   {
+    "value": "force_transcode_4k",
+    "display_name": "4K-Videos immer transkodieren",
+    "default": false
+   },
+   {
+    "value": "force_transcode_av1",
+    "display_name": "AV1-Videos immer transkodieren",
+    "default": false
+   },
+   {
+    "value": "force_transcode_hdr",
+    "display_name": "HDR-Videos immer transkodieren",
+    "help": "Dem Server keine HDR-Direktwiedergabe melden, damit HDR-Inhalte transkodiert werden.",
+    "default": false
+   },
+   {
+    "value": "force_transcode_hi10p",
+    "display_name": "Hi10P-Videos immer transkodieren",
+    "default": false
+   },
+   {
+    "value": "force_transcode_dovi",
+    "display_name": "Reines Dolby Vision (ohne HDR-Ebene) immer transkodieren",
+    "default": true,
+    "help": "Gilt nur für Dolby Vision ohne HDR10-/HLG-Basis, etwa Profil 5. Dolby Vision mit HDR10- oder HDR10+-Ebene (Profil 7 und 8) läuft direkt als HDR."
+   },
+   {
+    "value": "always_force_transcode",
+    "display_name": "Immer vom Server transkodieren lassen",
+    "default": false
+   },
+   {
+    "value": "sync_mode",
+    "display_name": "Bild-Ton-Synchronisierung",
+    "help": "Wählt die Uhr für die Synchronisierung von Bild und Ton.",
+    "default": "display-resample",
+    "possible_values": [
+     [
+      "audio",
+      "Nach Audio-Uhr"
+     ],
+     [
+      "display-resample",
+      "Display-Resampling"
+     ],
+     [
+      "display-adrop",
+      "Audio-Frames verwerfen/ergänzen"
+     ]
+    ]
+   },
+   {
+    "value": "highRefreshCompatibility",
+    "hidden": true,
+    "default": false,
+    "platforms": [
+     "windows"
+    ]
+   },
+   {
+    "value": "audio_delay.normal",
+    "default": 0,
+    "hidden": true,
+    "possible_range": {
+     "min": -300,
+     "max": 300,
+     "step": 50
+    },
+    "display_name": "Audio-Verzögerung",
+    "help": "Positive Werte verzögern den Ton, negative ziehen ihn vor, in Millisekunden."
+   },
+   {
+    "value": "audio_delay.24hz",
+    "default": 0,
+    "hidden": true,
+    "possible_range": {
+     "min": -300,
+     "max": 300,
+     "step": 50
+    }
+   },
+   {
+    "value": "audio_delay.25hz",
+    "default": 0,
+    "hidden": true,
+    "possible_range": {
+     "min": -300,
+     "max": 300,
+     "step": 50
+    }
+   },
+   {
+    "value": "audio_delay.50hz",
+    "default": 0,
+    "hidden": true,
+    "possible_range": {
+     "min": -300,
+     "max": 300,
+     "step": 50
+    }
+   },
+   {
+    "value": "cache",
+    "display_name": "Netzwerk-Puffer",
+    "help": "Obergrenze des Puffers für gestreamte Videos in MB.",
+    "default": 75,
+    "possible_values": [
+     [
+      10,
+      "Klein (10 MB)"
+     ],
+     [
+      75,
+      "Standard (75 MB)"
+     ],
+     [
+      150,
+      "Groß (150 MB)",
+      {
+       "platforms_excluded": "oe_rpi"
+      }
+     ],
+     [
+      500,
+      "Sehr groß (500 MB)",
+      {
+       "platforms_excluded": "oe_rpi"
+      }
+     ]
+    ]
+   },
+   {
+    "value": "aspect",
+    "display_name": "Seitenverhältnis",
+    "default": "normal",
+    "possible_values": [
+     [
+      "custom",
+      "Standard"
+     ],
+     [
+      "normal",
+      "Original beibehalten"
+     ],
+     [
+      "zoom",
+      "Zoomen und füllen"
+     ],
+     [
+      "force_4_3",
+      "4:3 erzwingen"
+     ],
+     [
+      "force_16_9",
+      "16:9 erzwingen"
+     ],
+     [
+      "force_16_9_if_4_3",
+      "Nur 4:3 auf 16:9"
+     ],
+     [
+      "stretch",
+      "Strecken"
+     ],
+     [
+      "noscaling",
+      "Nicht skalieren"
+     ]
+    ]
+   },
+   {
+    "value": "default_playback_speed",
+    "display_name": "Standard-Geschwindigkeit",
+    "default": 1.0,
+    "possible_values": [
+     [
+      0.5,
+      "0.5x"
+     ],
+     [
+      0.75,
+      "0.75x"
+     ],
+     [
+      1.0,
+      "1x"
+     ],
+     [
+      1.25,
+      "1.25x"
+     ],
+     [
+      1.5,
+      "1.5x"
+     ],
+     [
+      1.75,
+      "1.75x"
+     ],
+     [
+      2.0,
+      "2x"
+     ],
+     [
+      2.5,
+      "2.5x"
+     ],
+     [
+      3.0,
+      "3x"
+     ],
+     [
+      3.5,
+      "3.5x"
+     ],
+     [
+      4.0,
+      "4.0x"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "section": "subtitles",
+  "order": 4,
+  "values": [
+   {
+    "value": "ass_scale_border_and_shadow",
+    "display_name": "ASS-Rand und -Schatten mitskalieren",
+    "help": "Rand und Schatten von ASS-Untertiteln mit der Videoauflösung skalieren.",
+    "default": true
+   },
+   {
+    "value": "ass_style_override",
+    "display_name": "ASS-Stil überschreiben",
+    "help": "Legt fest, ob eigene Stile das Untertitel-Skript überschreiben. „Skript folgen“ lässt alles wie es ist; „Erzwingen“ kann Effekte zerstören; „Stile entfernen“ löscht ASS-Tags und Effekte.",
+    "default": "",
+    "possible_values": [
+     [
+      "",
+      "Standard (MPV entscheidet)"
+     ],
+     [
+      "yes",
+      "Eigene Stile anwenden"
+     ],
+     [
+      "no",
+      "Skript folgen"
+     ],
+     [
+      "force",
+      "Alle Stile erzwingen"
+     ],
+     [
+      "scale",
+      "Nur Skalierung überschreiben"
+     ],
+     [
+      "strip",
+      "ASS-Stile und Tags entfernen"
+     ]
+    ]
+   },
+   {
+    "value": "vertical_position",
+    "display_name": "Vertikale Position (%)",
+    "help": "Ganze Zahl von 0 bis 150: 100 sitzt am unteren Bildrand, kleinere Werte liegen höher; -1 nutzt die „Untertitel-Position“ darunter.",
+    "default": -1,
+    "input_type": "number"
+   },
+   {
+    "value": "placement",
+    "display_name": "Untertitel-Position",
+    "default": "",
+    "possible_values": [
+     [
+      "",
+      "Standard"
+     ],
+     [
+      "left,bottom",
+      "Unten links"
+     ],
+     [
+      "right,bottom",
+      "Unten rechts"
+     ],
+     [
+      "center,bottom",
+      "Unten mittig"
+     ],
+     [
+      "left,top",
+      "Oben links"
+     ],
+     [
+      "right,top",
+      "Oben rechts"
+     ],
+     [
+      "center,top",
+      "Oben mittig"
+     ]
+    ]
+   },
+   {
+    "value": "color",
+    "display_name": "Textfarbe",
+    "default": "",
+    "possible_values": [
+     [
+      "",
+      "Standard"
+     ],
+     [
+      "#000000",
+      "Schwarz"
+     ],
+     [
+      "#FFFFFF",
+      "Weiß"
+     ],
+     [
+      "#EEEEEE",
+      "Hellgrau"
+     ],
+     [
+      "#CCCCCC",
+      "Sanftes Hellgrau"
+     ],
+     [
+      "#FBF93E",
+      "Gelb"
+     ],
+     [
+      "#FFFFCC",
+      "Hellgelb"
+     ],
+     [
+      "#EEEDB8",
+      "Sanftes Hellgelb"
+     ]
+    ]
+   },
+   {
+    "value": "border_color",
+    "display_name": "Randfarbe",
+    "default": "",
+    "possible_values": [
+     [
+      "",
+      "Standard"
+     ],
+     [
+      "#000000",
+      "Schwarz"
+     ],
+     [
+      "#FFFFFF",
+      "Weiß"
+     ],
+     [
+      "#EEEEEE",
+      "Hellgrau"
+     ],
+     [
+      "#CCCCCC",
+      "Sanftes Hellgrau"
+     ],
+     [
+      "#FBF93E",
+      "Gelb"
+     ],
+     [
+      "#FFFFCC",
+      "Hellgelb"
+     ],
+     [
+      "#EEEDB8",
+      "Sanftes Hellgelb"
+     ]
+    ]
+   },
+   {
+    "value": "border_size",
+    "display_name": "Randstärke",
+    "default": -1,
+    "possible_values": [
+     [
+      -1,
+      "Standard"
+     ],
+     [
+      0,
+      "Kein Rand"
+     ],
+     [
+      1,
+      "Sehr dünn"
+     ],
+     [
+      2,
+      "Dünn"
+     ],
+     [
+      3,
+      "Normal"
+     ],
+     [
+      4,
+      "Dick"
+     ],
+     [
+      5,
+      "Sehr dick"
+     ]
+    ]
+   },
+   {
+    "value": "background_color",
+    "display_name": "Hintergrundfarbe",
+    "default": "",
+    "possible_values": [
+     [
+      "",
+      "Standard"
+     ],
+     [
+      "#000000",
+      "Schwarz"
+     ],
+     [
+      "#FFFFFF",
+      "Weiß"
+     ],
+     [
+      "#EEEEEE",
+      "Hellgrau"
+     ],
+     [
+      "#CCCCCC",
+      "Sanftes Hellgrau"
+     ],
+     [
+      "#FBF93E",
+      "Gelb"
+     ],
+     [
+      "#FFFFCC",
+      "Hellgelb"
+     ],
+     [
+      "#EEEDB8",
+      "Sanftes Hellgelb"
+     ]
+    ]
+   },
+   {
+    "value": "background_transparency",
+    "display_name": "Hintergrund-Transparenz",
+    "default": "",
+    "possible_values": [
+     [
+      "",
+      "Standard"
+     ],
+     [
+      "FF",
+      "0%"
+     ],
+     [
+      "C0",
+      "25%"
+     ],
+     [
+      "80",
+      "50%"
+     ],
+     [
+      "40",
+      "75%"
+     ],
+     [
+      "00",
+      "100%"
+     ]
+    ]
+   },
+   {
+    "value": "size",
+    "display_name": "Schriftgröße",
+    "default": -1,
+    "possible_values": [
+     [
+      -1,
+      "Standard"
+     ],
+     [
+      18,
+      "Sehr klein"
+     ],
+     [
+      24,
+      "Klein"
+     ],
+     [
+      32,
+      "Normal"
+     ],
+     [
+      42,
+      "Groß"
+     ],
+     [
+      60,
+      "Sehr groß"
+     ]
+    ]
+   },
+   {
+    "value": "font",
+    "display_name": "Schriftart",
+    "help": "ASS-Untertitel verwenden weiterhin die Schriften aus dem Skript bzw. die eingebetteten Schriften.",
+    "default": [
+     {
+      "value": "Microsoft YaHei",
+      "platforms": [
+       "windows"
+      ]
+     },
+     {
+      "value": "Hiragino Sans GB",
+      "platforms": [
+       "osx"
+      ]
+     },
+     {
+      "value": "Segoe UI"
+     }
+    ],
+    "possible_values": [
+     [
+      "",
+      "Standard"
+     ],
+     [
+      "Microsoft YaHei",
+      "Microsoft YaHei",
+      {
+       "platforms": [
+        "windows"
+       ]
+      }
+     ],
+     [
+      "Hiragino Sans GB",
+      "Hiragino Sans GB",
+      {
+       "platforms": [
+        "osx"
+       ]
+      }
+     ],
+     [
+      "PingFang SC",
+      "PingFang SC",
+      {
+       "platforms": [
+        "osx"
+       ]
+      }
+     ],
+     [
+      "Segoe UI",
+      "Segoe UI"
+     ],
+     [
+      "serif",
+      "Serifenschrift"
+     ],
+     [
+      "sans-serif",
+      "Serifenlose Schrift"
+     ],
+     [
+      "script",
+      "Schreibschrift"
+     ],
+     [
+      "monospace",
+      "Festbreitenschrift"
+     ],
+     [
+      "display",
+      "Anzeigeschrift"
+     ],
+     [
+      "cursive",
+      "Kursive Schrift"
+     ],
+     [
+      "fantasy",
+      "Zierschrift"
+     ]
+    ]
+   },
+   {
+    "value": "bold",
+    "display_name": "Fette Untertitel",
+    "help": "Reine Text-Untertitel wie SRT fett darstellen; ASS-Untertitel behalten ihren eigenen Stil.",
+    "default": [
+     {
+      "value": true,
+      "platforms": [
+       "windows",
+       "osx"
+      ]
+     },
+     {
+      "value": false
+     }
+    ]
+   },
+   {
+    "value": "referenceMpvDefaultsMigrated",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "cjkFontMigrated",
+    "default": false,
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "section": "mpv",
+  "order": 5,
+  "values": [
+   {
+    "value": "configMode",
+    "display_name": "configMode",
+    "help": "",
+    "default": "embedded",
+    "possible_values": [
+     [
+      "embedded",
+      "embedded"
+     ],
+     [
+      "auto",
+      "auto"
+     ],
+     [
+      "system",
+      "system"
+     ]
+    ]
+   },
+   {
+    "value": "renderBackend",
+    "display_name": "renderBackend",
+    "help": "",
+    "default": "auto",
+    "possible_values": [
+     [
+      "auto",
+      "auto"
+     ],
+     [
+      "gpu-next",
+      "gpu-next",
+      {
+       "platforms_excluded": "osx"
+      }
+     ],
+     [
+      "gpu-next",
+      "gpu-next",
+      {
+       "platforms": "osx"
+      }
+     ],
+     [
+      "libmpv",
+      "libmpv"
+     ]
+    ]
+   },
+   {
+    "value": "systemConfigDir",
+    "display_name": "systemConfigDir",
+    "help": "",
+    "default": ""
+   },
+   {
+    "value": "configModeMigrated",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "mpvConfEditorMigrated",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "embeddedConfigDefaultMigrated",
+    "default": false,
+    "hidden": true
+   },
+   {
+    "value": "shaderPreset",
+    "display_name": "shaderPreset",
+    "help": "",
+    "default": "default",
+    "possible_values": [
+     [
+      "default",
+      "default"
+     ],
+     [
+      "liveaction",
+      "liveaction"
+     ],
+     [
+      "aggressive",
+      "aggressive"
+     ]
+    ]
+   },
+   {
+    "value": "advancedProfileOverrides",
+    "display_name": "advancedProfileOverrides",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "enableUosc",
+    "display_name": "enableUosc",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "enableConsole",
+    "display_name": "enableConsole",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "enableDanmaku",
+    "display_name": "enableDanmaku",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "scale",
+    "display_name": "scale",
+    "help": "",
+    "default": "ewa_lanczos",
+    "possible_values": [
+     [
+      "ewa_lanczossharp",
+      "ewa_lanczossharp"
+     ],
+     [
+      "spline36",
+      "spline36"
+     ],
+     [
+      "lanczos",
+      "lanczos"
+     ],
+     [
+      "bicubic",
+      "bicubic"
+     ],
+     [
+      "bilinear",
+      "bilinear"
+     ]
+    ]
+   },
+   {
+    "value": "cscale",
+    "display_name": "cscale",
+    "help": "",
+    "default": "ewa_lanczos",
+    "possible_values": [
+     [
+      "ewa_lanczossharp",
+      "ewa_lanczossharp"
+     ],
+     [
+      "spline36",
+      "spline36"
+     ],
+     [
+      "lanczos",
+      "lanczos"
+     ],
+     [
+      "bicubic",
+      "bicubic"
+     ],
+     [
+      "bilinear",
+      "bilinear"
+     ]
+    ]
+   },
+   {
+    "value": "dscale",
+    "display_name": "dscale",
+    "help": "",
+    "default": "mitchell",
+    "possible_values": [
+     [
+      "mitchell",
+      "mitchell"
+     ],
+     [
+      "hermite",
+      "hermite"
+     ],
+     [
+      "bicubic",
+      "bicubic"
+     ],
+     [
+      "bilinear",
+      "bilinear"
+     ]
+    ]
+   },
+   {
+    "value": "interpolation",
+    "display_name": "interpolation",
+    "help": "",
+    "default": false
+   },
+   {
+    "value": "tscale",
+    "display_name": "tscale",
+    "help": "",
+    "default": "oversample",
+    "possible_values": [
+     [
+      "oversample",
+      "oversample"
+     ],
+     [
+      "linear",
+      "linear"
+     ],
+     [
+      "catmull_rom",
+      "catmull_rom"
+     ]
+    ]
+   },
+   {
+    "value": "deband",
+    "display_name": "Banding mindern (deband)",
+    "help": "Mildert Farbstufen in Verläufen wie Himmel oder dunklen Bereichen; etwas mehr GPU-Last.",
+    "default": true
+   },
+   {
+    "value": "debandIterations",
+    "display_name": "debandIterations",
+    "help": "",
+    "default": 3,
+    "possible_values": [
+     [
+      1,
+      "1"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      3,
+      "3"
+     ],
+     [
+      4,
+      "4"
+     ]
+    ]
+   },
+   {
+    "value": "debandThreshold",
+    "display_name": "debandThreshold",
+    "help": "",
+    "default": 24,
+    "input_type": "number"
+   },
+   {
+    "value": "debandRange",
+    "display_name": "debandRange",
+    "help": "",
+    "default": 12,
+    "input_type": "number"
+   },
+   {
+    "value": "debandGrain",
+    "display_name": "debandGrain",
+    "help": "",
+    "default": 12,
+    "input_type": "number"
+   },
+   {
+    "value": "sigmoidUpscaling",
+    "display_name": "sigmoidUpscaling",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "correctDownscaling",
+    "display_name": "correctDownscaling",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "scaleAntiring",
+    "display_name": "scaleAntiring",
+    "help": "",
+    "default": 0.95,
+    "input_type": "number"
+   },
+   {
+    "value": "cscaleAntiring",
+    "display_name": "cscaleAntiring",
+    "help": "",
+    "default": 0.95,
+    "input_type": "number"
+   },
+   {
+    "value": "targetColorspaceHint",
+    "display_name": "targetColorspaceHint",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "iccProfileAuto",
+    "display_name": "iccProfileAuto",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "toneMapping",
+    "display_name": "HDR-Tone-Mapping",
+    "help": "Algorithmus für die Helligkeitsanpassung, wenn HDR auf einem SDR-Bildschirm läuft; Standard ist BT.2446A.",
+    "default": "bt.2446a",
+    "possible_values": [
+     [
+      "bt.2446a",
+      "BT.2446A (Standard, natürlich)"
+     ],
+     [
+      "auto",
+      "Automatisch"
+     ],
+     [
+      "bt.2390",
+      "BT.2390 (erhält Lichter)"
+     ],
+     [
+      "mobius",
+      "Möbius-Kurve"
+     ],
+     [
+      "reinhard",
+      "Reinhard-Kurve"
+     ],
+     [
+      "hable",
+      "Hable (Film)"
+     ],
+     [
+      "clip",
+      "Lichter abschneiden"
+     ]
+    ]
+   },
+   {
+    "value": "gamutMappingMode",
+    "display_name": "gamutMappingMode",
+    "help": "",
+    "default": "perceptual",
+    "possible_values": [
+     [
+      "perceptual",
+      "perceptual"
+     ],
+     [
+      "relative",
+      "relative"
+     ],
+     [
+      "saturation",
+      "saturation"
+     ],
+     [
+      "desaturate",
+      "desaturate"
+     ],
+     [
+      "clip",
+      "clip"
+     ],
+     [
+      "auto",
+      "auto"
+     ]
+    ]
+   },
+   {
+    "value": "hdrComputePeak",
+    "display_name": "hdrComputePeak",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "ditherDepth",
+    "display_name": "ditherDepth",
+    "help": "",
+    "default": "auto",
+    "possible_values": [
+     [
+      "auto",
+      "auto"
+     ],
+     [
+      "8",
+      "8"
+     ],
+     [
+      "10",
+      "10"
+     ],
+     [
+      "no",
+      "no"
+     ]
+    ]
+   },
+   {
+    "value": "blendSubtitles",
+    "display_name": "blendSubtitles",
+    "help": "",
+    "default": "no",
+    "possible_values": [
+     [
+      "video",
+      "video"
+     ],
+     [
+      "yes",
+      "yes"
+     ],
+     [
+      "no",
+      "no"
+     ]
+    ]
+   },
+   {
+    "value": "audioLanguage",
+    "display_name": "Bevorzugte Tonspur-Sprache",
+    "help": "Im alang-Format von mpv, z. B. ger,deu,de,jpn,ja,eng. Leer lassen, um der Auswahl von Jellyfin zu folgen.",
+    "input_type": "text",
+    "default": ""
+   },
+   {
+    "value": "subtitleLanguage",
+    "display_name": "Bevorzugte Untertitel-Sprache",
+    "help": "Im slang-Format von mpv, z. B. ger,deu,de,eng. Leer lassen, um der Auswahl von Jellyfin zu folgen.",
+    "input_type": "text",
+    "default": ""
+   },
+   {
+    "value": "cachePause",
+    "display_name": "Bei leerem Puffer pausieren",
+    "help": "Wartet bei zu wenig Puffer, damit Streams mit hoher Bitrate seltener ruckeln.",
+    "default": true
+   },
+   {
+    "value": "demuxerMaxBackBytes",
+    "display_name": "demuxerMaxBackBytes",
+    "help": "",
+    "default": 50,
+    "possible_values": [
+     [
+      10,
+      "10 MB"
+     ],
+     [
+      50,
+      "50"
+     ],
+     [
+      100,
+      "100 MB"
+     ],
+     [
+      250,
+      "250 MB"
+     ]
+    ]
+   },
+   {
+    "value": "screenshotFormat",
+    "display_name": "screenshotFormat",
+    "help": "",
+    "default": "png",
+    "possible_values": [
+     [
+      "png",
+      "png"
+     ],
+     [
+      "jpg",
+      "JPG"
+     ],
+     [
+      "webp",
+      "WebP"
+     ]
+    ]
+   },
+   {
+    "value": "screenshotDirectory",
+    "display_name": "screenshotDirectory",
+    "help": "",
+    "input_type": "text",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "section": "danmaku",
+  "order": 6,
+  "values": [
+   {
+    "value": "bold",
+    "display_name": "bold",
+    "help": "",
+    "default": true
+   },
+   {
+    "value": "fontsize",
+    "display_name": "fontsize",
+    "help": "",
+    "default": 50,
+    "possible_values": [
+     [
+      30,
+      "30"
+     ],
+     [
+      40,
+      "40"
+     ],
+     [
+      50,
+      "50"
+     ],
+     [
+      60,
+      "60"
+     ],
+     [
+      70,
+      "70"
+     ],
+     [
+      80,
+      "80"
+     ]
+    ]
+   },
+   {
+    "value": "outline",
+    "display_name": "outline",
+    "help": "",
+    "default": 1.0,
+    "possible_values": [
+     [
+      0.0,
+      "0.0"
+     ],
+     [
+      0.5,
+      "0.5"
+     ],
+     [
+      1.0,
+      "1.0"
+     ],
+     [
+      1.5,
+      "1.5"
+     ],
+     [
+      2.0,
+      "2"
+     ],
+     [
+      3.0,
+      "3"
+     ],
+     [
+      4.0,
+      "4"
+     ]
+    ]
+   },
+   {
+    "value": "shadow",
+    "display_name": "shadow",
+    "help": "",
+    "default": 0,
+    "possible_values": [
+     [
+      0,
+      "0"
+     ],
+     [
+      1,
+      "1"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      3,
+      "3"
+     ],
+     [
+      4,
+      "4"
+     ]
+    ]
+   },
+   {
+    "value": "scrolltime",
+    "display_name": "scrolltime",
+    "help": "",
+    "default": 15,
+    "possible_values": [
+     [
+      5,
+      "5"
+     ],
+     [
+      8,
+      "8"
+     ],
+     [
+      10,
+      "10"
+     ],
+     [
+      12,
+      "12"
+     ],
+     [
+      15,
+      "15"
+     ],
+     [
+      20,
+      "20"
+     ],
+     [
+      25,
+      "25"
+     ],
+     [
+      30,
+      "30"
+     ]
+    ]
+   },
+   {
+    "value": "opacity",
+    "display_name": "opacity",
+    "help": "",
+    "default": 0.7,
+    "possible_values": [
+     [
+      0.3,
+      "30%"
+     ],
+     [
+      0.4,
+      "40%"
+     ],
+     [
+      0.5,
+      "50%"
+     ],
+     [
+      0.6,
+      "60%"
+     ],
+     [
+      0.7,
+      "0.7"
+     ],
+     [
+      0.8,
+      "80%"
+     ],
+     [
+      0.9,
+      "90%"
+     ],
+     [
+      1.0,
+      "100%"
+     ]
+    ]
+   },
+   {
+    "value": "displayarea",
+    "display_name": "displayarea",
+    "help": "",
+    "default": 0.2,
+    "possible_values": [
+     [
+      0.1,
+      "10%"
+     ],
+     [
+      0.2,
+      "0.2"
+     ],
+     [
+      0.25,
+      "25%"
+     ],
+     [
+      0.33,
+      "33%"
+     ],
+     [
+      0.5,
+      "50%"
+     ],
+     [
+      0.67,
+      "67%"
+     ],
+     [
+      0.75,
+      "75%"
+     ],
+     [
+      0.85,
+      "85%"
+     ],
+     [
+      1.0,
+      "100%"
+     ]
+    ]
+   },
+   {
+    "value": "apiServer",
+    "display_name": "apiServer",
+    "help": "",
+    "input_type": "text",
+    "default": ""
+   }
+  ]
+ },
+ {
+  "section": "shortcuts",
+  "order": 7,
+  "platforms": [
+   "windows",
+   "osx"
+  ],
+  "values": [
+   {
+    "value": "bindings",
+    "display_name": "bindings",
+    "help": "",
+    "hidden": true,
+    "default": ""
+   }
+  ]
+ },
+ {
+  "section": "path",
+  "hidden": true,
+  "values": [
+   {
+    "value": "startupurl_desktop",
+    "default": "bundled"
+   },
+   {
+    "value": "startupurl_extension",
+    "default": "bundled"
+   }
+  ]
+ },
+ {
+  "section": "cec",
+  "hidden": true,
+  "values": [
+   {
+    "value": "hdmiport",
+    "default": 0
+   },
+   {
+    "value": "verbose_logging",
+    "default": false
+   },
+   {
+    "value": "enable",
+    "default": true
+   },
+   {
+    "value": "suspendonstandby",
+    "default": false
+   },
+   {
+    "value": "poweroffonstandby",
+    "default": false
+   },
+   {
+    "value": "activatesource",
+    "default": true
+   },
+   {
+    "value": "usekeyupdown",
+    "default": false
+   }
+  ]
+ },
+ {
+  "section": "appleremote",
+  "hidden": true,
+  "values": [
+   {
+    "value": "emulatepht",
+    "default": true
+   }
+  ]
+ },
+ {
+  "section": "albumart",
+  "hidden": true,
+  "values": [
+   {
+    "value": "cacheSize",
+    "default": 10485760
+   }
+  ]
+ },
+ {
+  "section": "system",
+  "hidden": true,
+  "values": [
+   {
+    "value": "systemname",
+    "default": "TigerestTheater",
+    "hidden": true,
+    "platforms": [
+     "oe"
+    ]
+   },
+   {
+    "value": "lircd_enabled",
+    "default": false,
+    "platforms": [
+     "oe"
+    ]
+   },
+   {
+    "value": "smbd_enabled",
+    "default": false,
+    "platforms": [
+     "oe"
+    ]
+   },
+   {
+    "value": "sshd_enabled",
+    "default": false,
+    "platforms": [
+     "oe"
+    ]
+   }
+  ]
+ },
+ {
+  "section": "other",
+  "hidden": true,
+  "values": [
+   {
+    "value": "other_conf",
+    "display_name": "other_conf",
+    "help": "",
+    "input_type": "textarea",
+    "default": ""
+   }
+  ]
+ }
+]

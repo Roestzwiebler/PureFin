@@ -73,7 +73,7 @@
     // undated record so the user can return to it, unless it is `replacing`.
     function remember(text, {mode, address, at = Date.now(), replacing = null, current = null}) {
         const record = sanitize({mode, address, lastConnectedAt: at});
-        if (!record) throw new Error('无效的服务器地址');
+        if (!record) throw new Error(purefinT('server.invalidServerAddress'));
         let servers = parse(text);
         const migrated = current && sanitize({mode: current.mode, address: current.address});
         if (migrated && !servers.some(server => server.key === migrated.key)) servers.push(migrated);

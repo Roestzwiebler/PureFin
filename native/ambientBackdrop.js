@@ -211,19 +211,44 @@
         observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['class', 'style']});
         refresh();
     }
-    window.addEventListener('resize', refresh);
-    // Native scripts run at DocumentCreation, before the <html> element exists.
-    document.addEventListener('DOMContentLoaded', start, {once:true});
+    function isThemeEnabled() {
+        try {
+            const stored = window.localStorage.getItem('purefin_builtInTheme');
+            if (stored === 'true') return true;
+            if (stored === 'false') return false;
+        } catch {}
+        try {
+            const s = window.__tigerestBootstrap?.settings?.appearance;
+            if (s && typeof s.builtInTheme === 'boolean') return s.builtInTheme;
+        } catch {}
+        try {
+            const raw = JSON.parse(window.sessionStorage.getItem('settings') || '{}');
+            if (typeof raw?.appearance?.builtInTheme === 'boolean') return raw.appearance.builtInTheme;
+        } catch {}
+        return false;
+    }
+    let active = false;
+    function enable() {
+        if (active) return;
+        active = true; disposed = false;
+        window.addEventListener('resize', refresh);
+        if (document.documentElement) start();
+        else document.addEventListener('DOMContentLoaded', start, {once:true});
+    }
+    function disable() {
+        if (!active && disposed) return;
+        active = false; disposed = true; observer.disconnect();
+        window.removeEventListener('resize', refresh); document.removeEventListener('DOMContentLoaded', start);
+        for (const [background, state] of states) release(background, state);
+        stopWorker(); style.remove();
+    }
     const api = {
         refresh,
         inspect: () => ({backgrounds:states.size, ready:[...states.keys()].filter(b => b.classList.contains(prepared)).length,
             pending:requests.size, worker:!!worker, disposed}),
-        dispose() {
-            if (disposed) return; disposed = true; observer.disconnect();
-            window.removeEventListener('resize', refresh); document.removeEventListener('DOMContentLoaded', start);
-            for (const [background, state] of states) release(background, state);
-            stopWorker(); style.remove();
-        },
+        dispose: disable,
+        setEnabled(enabled) { if (enabled) enable(); else disable(); },
     };
-    window.TigerestAmbientBackdrop = api; start();
+    window.TigerestAmbientBackdrop = api;
+    if (isThemeEnabled()) enable(); else disposed = true;
 }());

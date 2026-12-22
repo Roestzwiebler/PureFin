@@ -42,7 +42,7 @@
             try {
                 if (covered && !bar.state.isPaused) { bar.manager.togglePause(); this.paused = true; }
                 else if (!covered && this.paused) { this.paused = false; if (bar.state.isPaused) bar.manager.togglePause(); }
-            } catch (error) { console.warn('Tigerest Theater: unable to pause the Media Bar banner', error); }
+            } catch (error) { console.warn('PureFin: unable to pause the Media Bar banner', error); }
         }
     };
 
@@ -431,7 +431,7 @@
         }
         if (!this.shown) {
             this.shown = true;
-            Promise.resolve(this.gallery.start()).catch(error => console.warn('Tigerest Theater: unable to show the home', error));
+            Promise.resolve(this.gallery.start()).catch(error => console.warn('PureFin: unable to show the home', error));
         }
     };
     JellyfinHome.prototype.unmount = function () {
@@ -451,7 +451,7 @@
         mediaBar.follow();
     };
 
-    // Tigerest Theater styles Jellyfin's own theme, so a server's custom CSS
+    // PureFin's optional theme styles Jellyfin's UI; server custom CSS stays untouched when disabled.
     // (Dashboard > Branding) starts off for each user as if "Disable server
     // provided custom CSS" were checked in Display settings. Unchecking it
     // there is respected. Jellyfin reads the setting only when a user loads,
@@ -499,23 +499,17 @@
 
     class TigerestJellyfinPlugin {
         constructor({events, appRouter, playbackManager, ServerConnections} = {}) {
-            this.name = 'Tigerest Theater';
+            this.name = 'PureFin';
             this.id = 'tigerestjellyfinplugin';
             this.type = 'tigerest';
             if (!ServerConnections || !events || !appRouter) return;
             const connectionManager = ServerConnections;
             // The settings overlay reads the signed-in account from here.
             window.tigerestSessionConnections = connectionManager;
-            if (window._communityPlugin) this.community = new window._communityPlugin({connectionManager, events, appRouter});
-            if (window._watchTogetherPlugin) this.watch = new window._watchTogetherPlugin({connectionManager, events, playbackManager, appRouter});
-            // Logout starts a network operation: clear community drafts before it finishes.
-            this.signedOut = () => { window.TigerestCommunityReset?.(); window.TigerestHomeMotion?.reset(); };
-            events.on(connectionManager, 'localusersignedout', this.signedOut);
-            this.serverCss = new ServerCssDefault(connectionManager, events);
-            this.layout = new JellyfinLayout(connectionManager);
-            this.disposeMotion = attachMotion({appRouter, connections: connectionManager});
-            this.home = new JellyfinHome({appRouter, connections: connectionManager});
-            console.info('Tigerest Theater: Jellyfin plugins registered');
+            // PureFin: no custom home wall (JellyfinHome), no page transitions
+            // (attachMotion), no detail-page rewrite (JellyfinLayout), no community/
+            // watch-together section, and server Custom CSS remains untouched.
+            console.info('PureFin: Jellyfin plugins registered');
         }
     }
 

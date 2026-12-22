@@ -40,7 +40,7 @@ window.jmpCheckServerConnectivity = (() => {
                     if (success) {
                         resolve(resolvedUrl);
                     } else {
-                        reject(new Error(errorMessage || '无法连接服务器'));
+                        reject(new Error(errorMessage || purefinT('server.cannotReachTheServer')));
                     }
                 }
             };

@@ -1,4 +1,4 @@
-Tigerest Theater Android embeds unmodified native libraries extracted from the
+PureFin Android embeds unmodified native libraries extracted from the
 official mpv-android 2026-09-17 release APK. Their individual SHA-256 hashes and
 ABI/ELF alignment are recorded in android/native-runtime.lock.json.
 

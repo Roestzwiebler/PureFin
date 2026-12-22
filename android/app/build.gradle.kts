@@ -1,6 +1,8 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 // MAJOR.MINOR.PATCH, plus a fourth number (1-99) for an Android-only fix such as 2.9.5.1.
 val appVersion = "3.3.6"
+// PureFin: own revision per rebuild of the same upstream version (pf1, pf2 ...).
+val kinoRevision = 1
 val versionParts = appVersion.split('.').map(String::toInt)
 check(versionParts.size in 3..4 && versionParts.drop(1).take(2).all { it in 0..99 } && versionParts.getOrElse(3) { 1 } in 1..99) { "Invalid app version $appVersion" }
 // The commit this build comes from, shown with the version on the update page.
@@ -8,22 +10,23 @@ val gitRevision = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=8", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim()
 }.getOrDefault("").takeIf { it.matches(Regex("[0-9a-f]+")) } ?: ""
 android {
-    namespace = "top.tigerest.theater"
+    namespace = "io.github.roestzwiebler.purefin"
     compileSdk = 36
     defaultConfig {
-        applicationId = "top.tigerest.theater"
+        applicationId = "io.github.roestzwiebler.purefin"
         minSdk = 35
         targetSdk = 36
         // Two digits for each number after the first: 2.9.5 is 2090500, 2.9.5.1 is 2090501.
-        versionCode = versionParts[0] * 1_000_000 + versionParts[1] * 10_000 + versionParts[2] * 100 + versionParts.getOrElse(3) { 0 }
-        versionName = appVersion
+        // PureFin: upstream versionCode * 100 + own revision so rebuilds install cleanly as updates.
+        versionCode = (versionParts[0] * 1_000_000 + versionParts[1] * 10_000 + versionParts[2] * 100 + versionParts.getOrElse(3) { 0 }) * 100 + kinoRevision
+        versionName = "$appVersion-pf$kinoRevision"
         buildConfigField("String", "GIT_REVISION", "\"$gitRevision\"")
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        ndk { abiFilters += ((project.findProperty("kino.abis") as String?)?.split(",") ?: listOf("arm64-v8a", "x86_64")) }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
-        debug { applicationIdSuffix = ".debug"; resValue("string","app_name","大河影院（调试）") }
-        release { isMinifyEnabled = false; resValue("string","app_name","大河影院") }
+        debug { applicationIdSuffix = ".debug"; resValue("string","app_name","PureFin (Debug)") }
+        release { isMinifyEnabled = false; resValue("string","app_name","PureFin") }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }
@@ -31,9 +34,16 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+val kinoSharedFiles = listOf("serverKind.js","mpvVideoPlayer.js","mpvAudioPlayer.js","inputPlugin.js","sessionNavigationPlugin.js","jellyfinPlugin.js","connectivityHelper.js","serverHistory.js","nativeshell.js","offline.js","webAppearance.js","ambientBackdrop.js","find-webclient.html","find-webclient.css","find-webclient.js","logo.png")
 val sharedAssets = tasks.register<Copy>("syncSharedWebAssets") {
-    from(rootProject.file("../native")) { include("*.js", "*.css", "*.html", "*.png", "home-art/*.png") }
-    from(rootProject.file("../resources/settings/settings_description.json"))
+    // Remove stale files from previous builds.
+    doFirst { delete(file("src/main/assets/shared")) }
+    // PureFin: only include scripts actually loaded by the Android app (no custom home wall, community, or legacy updater).
+    from(rootProject.file("../native")) { include(kinoSharedFiles) }
+    // Android-scoped settings descriptions (English default + German).
+    from(rootProject.file("../resources/settings")) {
+        include("settings_description.en.json", "settings_description.de.json")
+    }
     into("src/main/assets/shared")
 }
 tasks.named("preBuild") { dependsOn(sharedAssets) }

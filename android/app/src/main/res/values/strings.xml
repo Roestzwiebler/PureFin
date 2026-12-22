@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common actions & errors -->
+    <string name="action_apply">Apply</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_got_it">Got it</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_save">Save</string>
+    <string name="error_action_failed">Action failed</string>
+    <string name="error_app_action_failed">App action failed, please try again</string>
+    <string name="error_app_start_failed">The app could not start\n%1$s</string>
+    <string name="error_invalid_action">Invalid action</string>
+    <string name="error_invalid_app_component">Invalid app component</string>
+    <string name="error_invalid_download_data">Invalid download data</string>
+    <string name="error_invalid_settings_action">Invalid settings action</string>
+    <string name="error_invalid_window_action">Invalid window action</string>
+    <string name="error_no_browser">No browser available to open the link</string>
+    <string name="error_not_supported_android">Not supported on Android</string>
+    <string name="error_server_unreachable">Cannot reach the Jellyfin server, please check the network and the address</string>
+
+    <!-- Server address & WebHost -->
+    <string name="dialog_server_address">Server address</string>
+    <string name="error_enter_server_address">Please enter a server address</string>
+    <string name="error_invalid_http_address">Please use an HTTP(S) address without user name, password or parameters</string>
+    <string name="error_invalid_port">Invalid port</string>
+    <string name="error_invalid_server_address">Invalid server address</string>
+    <string name="error_invalid_ssl">Invalid server certificate, please check the address</string>
+    <string name="error_page_load_code">The page could not be loaded (%1$d), please check the connection</string>
+    <string name="error_page_load_http">The page could not be loaded (HTTP %1$d), please check the address</string>
+    <string name="error_update_webview">Please update Android System WebView and try again</string>
+    <string name="mpv_config_saved_in_app">Saved in the app</string>
+
+    <!-- Settings validation -->
+    <string name="error_accent_format">Accent colour must be in #RRGGBB format</string>
+    <string name="error_invalid_choice">Invalid choice</string>
+    <string name="error_invalid_server_list">Invalid server list</string>
+    <string name="error_page_cannot_change_connection">The web page is not allowed to change connection settings</string>
+    <string name="error_setting_expects_bool">This setting expects on or off</string>
+    <string name="error_setting_expects_number">This setting expects a valid number</string>
+    <string name="error_setting_expects_text">This setting expects valid text</string>
+    <string name="error_setting_not_on_android">This setting is not available on Android</string>
+    <string name="error_unsupported_hwdec">Unsupported hardware decoding mode</string>
+    <string name="error_value_out_of_range">Value out of range</string>
+
+    <!-- Downloads & PiP -->
+    <string name="download_failed">Could not start download</string>
+    <string name="download_started">Download started: %1$s</string>
+    <string name="pip_back_10s">Back 10 seconds</string>
+    <string name="pip_forward_10s">Forward 10 seconds</string>
+    <string name="pip_not_allowed">Android is not allowing picture-in-picture for this app right now. Please allow “Picture-in-picture” under Settings → Apps → PureFin</string>
+
+    <!-- Dynamic range notice -->
+    <string name="dr_brightness_system">Brightness is adapted to the screen by the system</string>
+    <string name="dr_dolby_vision_profile">Dolby Vision profile %1$d</string>
+    <string name="dr_hdr_output">HDR output · %1$s</string>
+    <string name="dr_output">Output %1$s</string>
+    <string name="dr_sdr_output_tonemap">SDR output · %1$s, tone mapping (%2$s)</string>
+    <string name="dr_sdr_playback">SDR playback</string>
+    <string name="dr_source">Source %1$s</string>
+    <string name="dr_tonemap_automatic">automatic</string>
+    <string name="dr_unknown">unknown</string>
+
+    <!-- Native player & controls -->
+    <string name="audio_device_android_system">Android system output</string>
+    <string name="episode_fallback_item">Item %1$d</string>
+    <string name="error_mpv_cannot_play">mpv cannot play this media, please check the address, format and network</string>
+    <string name="error_mpv_option">Could not set mpv option: %1$s</string>
+    <string name="error_player_closed">The player was closed</string>
+    <string name="error_queue_via_web">Please add media through the playback queue of the website</string>
+    <string name="error_unsupported_media_header">Unsupported media header</string>
+    <string name="error_unsupported_media_url">Unsupported media address</string>
+    <string name="error_unsupported_playback_action">Unsupported playback action</string>
+    <string name="hdr_disabled_for_image_sub">Image subtitles need tone mapping, direct HDR output was turned off</string>
+    <string name="hdr_output_active_again">HDR output active again</string>
+    <string name="player_audio_track">Audio track</string>
+    <string name="player_back">Back</string>
+    <string name="player_brightness_percent">Brightness %1$d%%</string>
+    <string name="player_buffering">Buffering…</string>
+    <string name="player_episodes">Episodes</string>
+    <string name="player_gestures">Gestures</string>
+    <string name="player_gestures_help">Tap: show or hide the controls\n\nDouble tap: play/pause\n\nLong press: 2× speed while held, back to normal on release; a higher speed stays as it is\n\nSwipe sideways: seek forward or back with a preview, release to jump\n\nSwipe up or down on the left: brightness for this playback\n\nSwipe up or down on the right: media volume\n\nStart gestures inside the picture, the screen edges are left to system gestures. You can find this help again under “More → Gestures”.</string>
+    <string name="player_hide_stats">Hide statistics</string>
+    <string name="player_intro_skipped">Intro skipped</string>
+    <string name="player_loading_subtitles">Loading subtitles…</string>
+    <string name="player_loading_video">Loading video…</string>
+    <string name="player_lock">Lock</string>
+    <string name="player_long_press_unlock">Long press: unlock</string>
+    <string name="player_long_press_unlock_desc">Long press to unlock</string>
+    <string name="player_more">More</string>
+    <string name="player_next">Next</string>
+    <string name="player_no_audio_track">No audio track available</string>
+    <string name="player_orientation_landscape">Landscape</string>
+    <string name="player_orientation_portrait">Portrait</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_pip">Picture-in-picture</string>
+    <string name="player_pip_desc">Keep playing in a small window (picture-in-picture)</string>
+    <string name="player_play">Play</string>
+    <string name="player_playback">Play</string>
+    <string name="player_playback_position">Playback position</string>
+    <string name="player_playback_quality">Playback quality</string>
+    <string name="player_playback_speed">Playback speed</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_quality">Quality</string>
+    <string name="player_quality_auto">Auto</string>
+    <string name="player_queue_no_episodes">The playback queue has no episodes</string>
+    <string name="player_rotate_to">Rotate to %1$s</string>
+    <string name="player_seek_back">Back %1$d s\n%2$s / %3$s</string>
+    <string name="player_seek_forward">Forward %1$d s\n%2$s / %3$s</string>
+    <string name="player_seek_unavailable">Seeking by swiping is not available for this video</string>
+    <string name="player_settings">Player settings</string>
+    <string name="player_skip_intro">Skip intro</string>
+    <string name="player_speed">Speed</string>
+    <string name="player_stats">Statistics</string>
+    <string name="player_subtitle_offset">Subtitle offset</string>
+    <string name="player_subtitle_offset_range_error">Please enter a value from -600 to 600 seconds</string>
+    <string name="player_subtitle_offset_title">Subtitle offset (seconds, positive = later)</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_subtitles_off">Subtitles off</string>
+    <string name="player_touch_lock_announced">Touch lock is on, long press to unlock</string>
+    <string name="player_unknown_language">Unknown language</string>
+    <string name="player_volume_percent">Volume %1$d%%</string>
+    <string name="quality_change_failed">Could not change the quality</string>
+    <string name="quality_changed">Quality changed</string>
+    <string name="subtitle_hdr_text_swap">Text subtitles instead of image subtitles to keep HDR</string>
+    <string name="subtitle_load_failed">Subtitles could not be loaded, please select them again in the menu</string>
+    <string name="subtitle_loaded">Subtitles loaded</string>
+    <string name="subtitle_server_preparing">The server is still preparing the subtitles, they will be loaded automatically</string>
+
+    <!-- Diagnostics stats overlay -->
+    <string name="stats_bitrate">Bitrate video %1$s · audio %2$s %3$d ch. · A/V %4$.3f s</string>
+    <string name="stats_buffer">Buffer %1$.1f s · %2$s of %3$s · network %4$s</string>
+    <string name="stats_buffering_empty">Buffering now (buffer empty)</string>
+    <string name="stats_dropped">Dropped: decoder %1$d · output %2$d · mistimed %3$d</string>
+    <string name="stats_framerate">Frame rate video %1$.3f · display %2$.1f Hz</string>
+    <string name="stats_hdr_direct">HDR direct (system)</string>
+    <string name="stats_playback_mode">Playback %1$s%2$s</string>
+    <string name="stats_reason">Reason: %1$s</string>
+    <string name="stats_tone_mapping">%1$s/%2$s · Tone mapping %3$s</string>
+</resources>

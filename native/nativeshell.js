@@ -21,7 +21,7 @@ const features = [
     "displaymode",
     "screensaver",
     "fileinput"
-].filter(feature => !window.tigerestAndroidApi || !['filedownload', 'fullscreenchange'].includes(feature));
+].filter(feature => !window.tigerestAndroidApi || !['fullscreenchange'].includes(feature));
 
 // Jellyfin's web client loads these window plugins; Emby loads the same features
 // as AMD modules registered by embycompat.js.
@@ -59,6 +59,18 @@ window.NativeShell = {
     },
 
     downloadFile(downloadInfo) {
+        if (window.tigerestAndroidApi) {
+            const item = downloadInfo?.item;
+            const src = item?.MediaSources?.[0];
+            const pathName = (item?.FileName || src?.Path || item?.Path || '').split(/[\\/]/).pop() || '';
+            const ext = (src?.Container || item?.Container || '').split(',')[0].trim();
+            const fallbackName = pathName || (downloadInfo?.title ? (ext ? `${downloadInfo.title}.${ext}` : downloadInfo.title) : '');
+            return window.api.system.startDownload({
+                url: downloadInfo?.url || '',
+                fileName: downloadInfo?.fileName || downloadInfo?.filename || fallbackName,
+                title: downloadInfo?.title || item?.Name || ''
+            });
+        }
         // Jellyfin passes its item with the download. Resolve it the way an
         // Emby download is resolved, so both get the same name and library.
         if (downloadInfo?.item && downloadInfo.url && window.tigerestEnqueueDownload) {
@@ -204,7 +216,7 @@ function getDeviceProfile() {
     }
 
     return {
-        'Name': 'Tigerest Theater',
+        'Name': 'PureFin',
         'MaxStaticBitrate': 1000000000,
         'MusicStreamingTranscodingBitrate': 1280000,
         'TimelineOffsetSeconds': 5,
@@ -325,6 +337,15 @@ window.apiPromise = createApi().then(async api => {
                 if (typeof value === 'string') rawSettings.appearance.accent = tigerestAccentValue(value);
             } catch (error) { /* Older hosts can still use the injected value. */ }
         }
+        if (rawSettings.appearance && 'builtInTheme' in rawSettings.appearance) {
+            try {
+                const value = await api.settings.value('appearance', 'builtInTheme');
+                if (typeof value === 'boolean') {
+                    rawSettings.appearance.builtInTheme = value;
+                    try { window.localStorage.setItem('purefin_builtInTheme', String(value)); } catch {}
+                }
+            } catch (error) { /* Older hosts can still use the injected value. */ }
+        }
         window.sessionStorage.setItem('settings', JSON.stringify(rawSettings));
     }
     return api;
@@ -353,6 +374,10 @@ window.initCompleted = new Promise(async (resolve) => {
     window.api.settings.sectionValueUpdate.connect(
         (section, data) => {
             Object.assign(rawSettings[section], data);
+            if (section === 'appearance' && 'builtInTheme' in data) {
+                if (window.__tigerestBootstrap?.settings?.appearance) window.__tigerestBootstrap.settings.appearance.builtInTheme = Boolean(data.builtInTheme);
+                try { window.localStorage.setItem('purefin_builtInTheme', String(Boolean(data.builtInTheme))); } catch {}
+            }
             for (const callback of jmpInfo.settingsUpdate) {
                 try {
                     callback(section, data);
@@ -399,7 +424,7 @@ window.NativeShell.AppHost = {
     init() {
         return Promise.resolve({
             deviceName: jmpInfo.deviceName,
-            appName: "Tigerest Theater",
+            appName: "PureFin",
             appVersion: jmpInfo.version
         });
     },
@@ -409,13 +434,13 @@ window.NativeShell.AppHost = {
     supports(command) {
         const feature = String(command).toLowerCase();
         // Only Jellyfin opens the offline library from its own user menu.
-        if (feature === 'downloadmanagement') return features.includes('filedownload') && !!window.TigerestServer?.isJellyfin();
+        if (feature === 'downloadmanagement') return !window.tigerestAndroidApi && features.includes('filedownload') && !!window.TigerestServer?.isJellyfin();
         return features.includes(feature);
     },
     getDeviceProfile,
     getSyncProfile: getDeviceProfile,
     appName() {
-        return "Tigerest Theater";
+        return "PureFin";
     },
     appVersion() {
         return jmpInfo.version;
@@ -622,18 +647,18 @@ async function showLegacySettingsModal() {
         modalContents.appendChild(group);
         const legend = document.createElement("legend");
         const legendHeader = document.createElement("h2");
-        legendHeader.textContent = "已保存的媒体服务器";
+        legendHeader.textContent = purefinT('settings.savedMediaServer');
         legend.appendChild(legendHeader);
         const legendSubHeader = document.createElement("h4");
         legendSubHeader.textContent = (
-            "返回客户端服务器选择页。保留已保存的地址、登录信息与播放器设置。"
+            purefinT('settings.goToTheAppS')
         );
         legend.appendChild(legendSubHeader);
         group.appendChild(legend);
 
         const resetSavedServer = document.createElement("button");
         resetSavedServer.className = "raised button-cancel block btnCancel emby-button";
-        resetSavedServer.textContent = "切换服务器"
+        resetSavedServer.textContent = purefinT('settings.changeServer')
         resetSavedServer.style.marginLeft = "auto";
         resetSavedServer.style.marginRight = "auto";
         resetSavedServer.style.maxWidth = "50%";
@@ -646,11 +671,11 @@ async function showLegacySettingsModal() {
     offlineGroup.style.border = 0;
     offlineGroup.style.outline = 0;
     const offlineTitle = document.createElement("h2");
-    offlineTitle.textContent = "离线媒体";
+    offlineTitle.textContent = purefinT('offline.offlineMedia');
     offlineGroup.appendChild(offlineTitle);
     const offlineButton = document.createElement("button");
     offlineButton.className = "raised block emby-button";
-    offlineButton.textContent = "打开下载与离线媒体管理";
+    offlineButton.textContent = purefinT('settings.openDownloadsAndOfflineMedia');
     offlineButton.addEventListener("click", () => {
         modalContainer.remove();
         window.tigerestOpenOfflineLibrary();
@@ -664,7 +689,7 @@ async function showLegacySettingsModal() {
 
     const close = document.createElement("button");
     close.className = "raised button-cancel block btnCancel formDialogFooterItem emby-button";
-    close.textContent = "关闭"
+    close.textContent = purefinT('common.close')
     close.addEventListener("click", () => {
         modalContainer.remove();
     });
@@ -675,20 +700,20 @@ function createRifeExtensionPanel({element, player, settings, save, notify}) {
     if (typeof player.rifeExtensionStatus !== 'function') return null;
     const node = element('div', 'tgs-callout');
     node.id = 'tigerest-rife-extension';
-    node.appendChild(element('strong', '', 'NVIDIA RIFE 扩展'));
+    node.appendChild(element('strong', '', purefinT('settings.nvidiaRifeExtension')));
     const summary = element('div', 'tgs-help');
     const progress = element('div', 'tgs-help');
     const runtime = element('div', 'tgs-help');
     node.append(summary, progress, runtime);
     const presets = {
-        balanced: ['均衡 · 4.25 / 约 60 fps', 'rife-4.25', 60],
-        quality: ['画质对比 · heavy / 约 60 fps', 'rife-4.25-heavy', 60],
-        high: ['高帧率实验 · lite / 约 240 fps', 'rife-4.25-lite', 240],
-        '4k': ['4K 补帧实验 · lite / 约 120 fps', 'rife-4.25-lite', 120],
+        balanced: [purefinT('settings.balanced425Approx60'), 'rife-4.25', 60],
+        quality: [purefinT('settings.qualityHeavyApprox60Fps'), 'rife-4.25-heavy', 60],
+        high: [purefinT('settings.highFrameRateTestLite'), 'rife-4.25-lite', 240],
+        '4k': [purefinT('settings.4kInterpolationTestLiteApprox'), 'rife-4.25-lite', 120],
     };
     const preset = element('select', 'tgs-control');
-    preset.setAttribute?.('aria-label', 'RIFE 快速方案');
-    for (const [id, title] of [['custom', '自定义模型与目标'], ...Object.entries(presets).map(([id, value]) => [id, value[0]])]) {
+    preset.setAttribute?.('aria-label', purefinT('settings.rifePreset'));
+    for (const [id, title] of [['custom', purefinT('settings.customModelAndTarget')], ...Object.entries(presets).map(([id, value]) => [id, value[0]])]) {
         const option = element('option', '', title); option.value = id; preset.appendChild(option);
     }
     const refreshPreferences = () => {
@@ -700,14 +725,14 @@ function createRifeExtensionPanel({element, player, settings, save, notify}) {
         save('aiRifeModel', selected[1]); save('aiRifeTarget', selected[2]);
         refreshPreferences();
     });
-    node.appendChild(element('div', 'tgs-help', '快速方案（下方仍可分别选模型和帧率）：'));
+    node.appendChild(element('div', 'tgs-help', purefinT('settings.presetModelAndFrameRate')));
     node.appendChild(preset);
-    node.appendChild(element('div', 'tgs-help', '目标帧率由你决定；持续丢帧只提示，不自动关闭补帧或降低目标。建议先试 lite＋两倍帧率，再逐步提高。首次准备引擎时暂停播放并显示进度，完成后自动开始；已有引擎会直接复用。补帧保留你选择的音画同步模式。'));
+    node.appendChild(element('div', 'tgs-help', purefinT('settings.youSetTheTargetFrame')));
     const actions = element('div', 'tgs-actions');
-    const download = element('button', 'tgs-action', '下载扩展');
-    const offline = element('button', 'tgs-action', '导入离线包');
-    const cancel = element('button', 'tgs-action', '取消操作');
-    const remove = element('button', 'tgs-action', '移除扩展');
+    const download = element('button', 'tgs-action', purefinT('settings.downloadExtension'));
+    const offline = element('button', 'tgs-action', purefinT('settings.importOfflinePackage'));
+    const cancel = element('button', 'tgs-action', purefinT('server.cancel'));
+    const remove = element('button', 'tgs-action', purefinT('settings.removeExtension'));
     actions.append(download, offline, cancel, remove); node.appendChild(actions);
     let current = {state: 'checking', busy: true}, disposed = false, pending = false, revision = 0;
     const size = bytes => `${(Number(bytes || 0) / 1e9).toFixed(2)} GB`;
@@ -715,38 +740,38 @@ function createRifeExtensionPanel({element, player, settings, save, notify}) {
         if (disposed) return;
         current = status;
         const pack = status.packages?.[0];
-        const states = {notInstalled: '尚未安装', checking: '正在核验', downloading: '正在下载', installing: '正在安装', removing: '正在移除', ready: '已安装', restartRequired: '请完全退出并重启客户端', cancelled: '操作已取消', error: '操作失败'};
-        const packageKind = pack?.gpuArchitecture && pack.gpuArchitecture !== 'full' ? '当前显卡适配包' : '完整兼容包';
+        const states = {notInstalled: purefinT('settings.notInstalled'), checking: purefinT('settings.checking'), downloading: purefinT('settings.downloading'), installing: purefinT('settings.installing'), removing: purefinT('settings.removing'), ready: purefinT('settings.installed'), restartRequired: purefinT('settings.pleaseQuitTheAppCompletely'), cancelled: purefinT('settings.canceled'), error: purefinT('settings.actionFailed')};
+        const packageKind = pack?.gpuArchitecture && pack.gpuArchitecture !== 'full' ? purefinT('settings.packageForThisGraphicsCard') : purefinT('settings.fullPackage');
         summary.textContent = pack
-            ? `${states[status.state] || status.state} · 推荐下载扩展 ${pack.version} · ${packageKind}：下载 ${size(pack.downloadSize)}，展开 ${size(pack.unpackedSize)}。运行库由各配置共用，引擎缓存按当前配置保存。`
-            : `${states[status.state] || status.state} · 当前版本尚未提供可安装的扩展包。`;
+            ? purefinT('settings.recommendedExtensionPackage', { state: states[status.state] || status.state, version: pack.version, kind: packageKind, downloadSize: size(pack.downloadSize), unpackedSize: size(pack.unpackedSize) })
+            : purefinT('settings.noExtensionPackage', { state: states[status.state] || status.state });
         const done = Number(status.doneBytes || 0), total = Number(status.totalBytes || 0);
         progress.textContent = status.error ? String(status.error) : status.busy && total > 0
             ? `${Math.min(100, Math.floor(done * 100 / total))}% · ${size(done)} / ${size(total)}` : '';
         const r = status.runtime || {};
-        runtime.textContent = status.restartRequired ? '安装或移除将在重启后生效。'
-            : r.enginePreparing ? '正在准备引擎，播放已暂停；准备完成后自动开始。首次准备可能需要数分钟。'
-            : r.runtimePreparing ? '正在检查 NVIDIA 运行库。'
-            : r.activated ? r.playback?.status || '运行库已就绪；模型与目标帧率在下次播放生效。'
-            : status.state === 'ready' ? r.error || '运行库尚未就绪；基础播放仍可使用。' : '';
+        runtime.textContent = status.restartRequired ? purefinT('settings.takesEffectAfterARestart')
+            : r.enginePreparing ? purefinT('settings.preparingTheEnginePlaybackIs')
+            : r.runtimePreparing ? purefinT('settings.checkingTheNvidiaRuntime')
+            : r.activated ? r.playback?.status || purefinT('settings.runtimeReadyModelAndFrame')
+            : status.state === 'ready' ? r.error || purefinT('settings.runtimeNotReadyNormalPlayback') : '';
         const busy = pending || Boolean(status.busy);
         download.disabled = busy || !pack?.downloadAvailable;
         offline.disabled = busy || !pack;
         cancel.disabled = !status.busy;
         remove.disabled = busy || !status.installedVersion || Boolean(status.removalPending);
-        download.title = pack?.downloadAvailable ? '仅在点击后下载' : '在线附件尚未发布，可导入本版本的离线包';
+        download.title = pack?.downloadAvailable ? purefinT('settings.downloadedOnlyWhenClicked') : purefinT('settings.notAvailableOnlineYet');
     };
     const refresh = async () => {
         const token = ++revision;
         try { const status = await player.rifeExtensionStatus(); if (token === revision) render(status); }
-        catch (error) { if (!disposed && token === revision) { progress.textContent = `读取补帧状态失败：${error.message || error}`; } }
+        catch (error) { if (!disposed && token === revision) { progress.textContent = purefinT('settings.interpolationStatusError', { error: error.message || error }); } }
     };
     const changed = status => { ++revision; render(status); };
     const request = async action => {
         if (pending || current.busy || disposed) return;
         pending = true; render(current);
-        try { if (!(await action())) notify('另一个操作正在进行，请稍后重试。'); }
-        catch (error) { notify(`补帧扩展操作失败：${error.message || error}`); }
+        try { if (!(await action())) notify(purefinT('settings.anotherActionIsAlreadyRunning')); }
+        catch (error) { notify(purefinT('settings.extensionActionFailed', { error: error.message || error })); }
         finally { pending = false; if (!disposed) await refresh(); }
     };
     download.addEventListener('click', () => request(() => player.downloadRifeExtension(current.packages[0].id)));
@@ -771,7 +796,7 @@ function createRifeTargetControl({element, value, save, notify}) {
         const raw = String(input.value).trim(), target = Number(raw);
         if (!raw || !Number.isInteger(target) || (target !== 0 && (target < 24 || target > 360))) {
             input.value = saved;
-            notify('请输入 24–360 的整数帧率，或输入 0 使用源帧率两倍。');
+            notify(purefinT('settings.pleaseEnterAWholeFrame'));
             return;
         }
         saved = target; save(target);
@@ -787,16 +812,16 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
     if (!Home) return null;
     const node = element('div', 'tgs-setting tgs-home-libraries');
     node.dataset.setting = 'home.libraryLayout';
-    node.dataset.search = '首页设置 首页媒体夹 媒体库 显示 隐藏 排序 顺序 横幅 图片 banner';
+    node.dataset.search = purefinT('settings.homeLibrariesShowHideOrder');
     const heading = element('div', 'tgs-setting-title');
     heading.id = 'tgs-home-libraries-title';
-    heading.appendChild(element('span', '', '首页媒体夹'));
-    const help = element('div', 'tgs-help fieldDescription', '勾选要在首页显示的媒体夹，用“上移”“下移”调整顺序。回到首页，右键单击或长按横幅即可换图。设置保存在本机，仅对当前服务器和账号生效。');
+    heading.appendChild(element('span', '', purefinT('settings.librariesOnTheHomeScreen')));
+    const help = element('div', 'tgs-help fieldDescription', purefinT('settings.chooseWhichLibrariesAppearOn'));
     const list = element('ol', 'tgs-library-list');
     list.setAttribute('aria-labelledby', heading.id);
     const message = element('div', 'tgs-help');
     const actions = element('div', 'tgs-actions');
-    const restore = element('button', 'tgs-action', '恢复服务器默认顺序');
+    const restore = element('button', 'tgs-action', purefinT('settings.serverOrder'));
     restore.type = 'button'; restore.hidden = true;
     actions.appendChild(restore);
     node.append(heading, help, message, list, actions);
@@ -812,7 +837,7 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
             // The first row switches between continue/favorites. The banner
             // always opens favorites, even with the legacy continue layout ID.
             const name = ['continue', 'favorites'].includes(row.library.kind)
-                ? '我的收藏' : row.library.Name || '媒体库 ' + (index + 1);
+                ? purefinT('settings.myFavorites') : row.library.Name || purefinT('settings.library') + (index + 1);
             const item = element('li', 'tgs-library-row');
             const label = element('label', 'tgs-library-check');
             const box = element('input', 'tgs-switch');
@@ -820,7 +845,7 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
             box.addEventListener('change', () => {
                 if (!box.checked && rows.filter(other => other.visible).length === 1) {
                     box.checked = true;
-                    notify('首页至少保留一个媒体夹。');
+                    notify(purefinT('settings.atLeastOneLibraryHas'));
                     return;
                 }
                 store(rows.map(other => other === row ? {...other, visible: box.checked} : other));
@@ -829,7 +854,7 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
             const move = (text, offset) => {
                 const button = element('button', 'tgs-library-move', text);
                 button.type = 'button';
-                button.setAttribute('aria-label', `${text}：${name}`);
+                button.setAttribute('aria-label', `${text}: ${name}`);
                 button.disabled = index + offset < 0 || index + offset >= rows.length;
                 button.addEventListener('click', () => {
                     const next = rows.slice();
@@ -841,7 +866,7 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
                 });
                 return button;
             };
-            item.append(label, move('上移', -1), move('下移', 1));
+            item.append(label, move(purefinT('settings.moveUp'), -1), move(purefinT('settings.moveDown'), 1));
             return item;
         }));
         restore.hidden = !Home.readLayout(key);
@@ -854,10 +879,10 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
     const load = async () => {
         const api = apiProvider?.();
         if (!api?.getCurrentUserId?.()) {
-            message.textContent = '登录服务器后，可以在这里选择首页显示的媒体夹。';
+            message.textContent = purefinT('settings.availableAfterSigningIn');
             return;
         }
-        message.textContent = '正在读取媒体夹…';
+        message.textContent = purefinT('settings.loadingLibraries');
         try {
             candidates = await new Home(api).candidates(abort.signal);
             if (abort.signal.aborted) return;
@@ -867,7 +892,7 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
             render();
         } catch (error) {
             if (abort.signal.aborted) return;
-            message.textContent = '读取媒体夹失败，请稍后重新打开此页。';
+            message.textContent = purefinT('settings.theLibrariesCouldNotBe');
         }
     };
     load();
@@ -876,24 +901,24 @@ function createHomeLibraryControl({element, apiProvider, save, notify}) {
 
 // Qt injects webAppearance.js into an isolated world. Keep the palette beside
 // the controls in MainWorld and share the CSS variables through the DOM.
-// The accent colour (设置 → 外观 → 主题色, appearance.accent). It marks focus,
+// The accent colour (Settings -> Appearance -> Accent colour, appearance.accent). It marks focus,
 // the selection and progress; the main play button stays white. Only a
 // validated #RRGGBB value ever reaches the page's style, as custom properties
 // set on the root element, never text from a server or a person.
-const TIGEREST_ACCENT_DEFAULT = '#FFB638';
+const TIGEREST_ACCENT_DEFAULT = '#38D9FF';
 const TIGEREST_ACCENT_PRESETS = Object.freeze([
-    Object.freeze({name: '日光橙', value: '#FFB638'}),
-    Object.freeze({name: '柠檬黄', value: '#FFE45C'}),
-    Object.freeze({name: '嫩芽绿', value: '#B4E66A'}),
-    Object.freeze({name: '翡翠绿', value: '#62DB8C'}),
-    Object.freeze({name: '薄荷青', value: '#5CDEC6'}),
-    Object.freeze({name: '湖水蓝', value: '#55D3F5'}),
-    Object.freeze({name: '海盐蓝', value: '#74B5FF'}),
-    Object.freeze({name: '紫藤', value: '#B8A1FF'}),
-    Object.freeze({name: '丁香', value: '#F094E8'}),
-    Object.freeze({name: '樱桃粉', value: '#FF89A6'}),
-    Object.freeze({name: '珊瑚红', value: '#FF8A6B'}),
-    Object.freeze({name: '雾白', value: '#E4E9F4'}),
+    Object.freeze({name: 'PureFin Aqua', value: '#38D9FF'}),
+    Object.freeze({name: purefinT('settings.purefinOcean'), value: '#0084FF'}),
+    Object.freeze({name: purefinT('settings.mint'), value: '#5CDEC6'}),
+    Object.freeze({name: purefinT('settings.emerald'), value: '#62DB8C'}),
+    Object.freeze({name: purefinT('settings.lime'), value: '#B4E66A'}),
+    Object.freeze({name: purefinT('settings.seaSaltBlue'), value: '#74B5FF'}),
+    Object.freeze({name: purefinT('settings.wisteria'), value: '#B8A1FF'}),
+    Object.freeze({name: purefinT('settings.lilac'), value: '#F094E8'}),
+    Object.freeze({name: purefinT('settings.cherryPink'), value: '#FF89A6'}),
+    Object.freeze({name: purefinT('settings.coral'), value: '#FF8A6B'}),
+    Object.freeze({name: purefinT('settings.sunsetOrange'), value: '#FFA938'}),
+    Object.freeze({name: purefinT('settings.mistWhite'), value: '#E4E9F4'}),
 ]);
 const TIGEREST_ACCENT_CACHE = 'tigerest-accent';
 let tigerestAccentChosen = '';
@@ -937,7 +962,7 @@ function tigerestAccentPalette(value) {
     const cool = tigerestAccentMix(channels, [72, 110, 255], .7);
     // The luminance floor above keeps dark text readable on every accent.
     const preset = TIGEREST_ACCENT_PRESETS.find(entry => entry.value === chosen);
-    return {chosen, accent, name: preset ? preset.name : '当前颜色', lifted: accent !== chosen,
+    return {chosen, accent, name: preset ? preset.name : purefinT('settings.currentColour'), lifted: accent !== chosen,
         properties: {
             '--tgs-accent': accent,
             '--tgs-accent-rgb': channels.join(' '),
@@ -978,17 +1003,17 @@ window.TigerestAppearance = Object.freeze({
     accent: () => tigerestAccentChosen || tigerestAccentValue(initialTigerestAccent()),
 });
 
-// 设置 → 外观 → 主题色: a row of ready colours.
+// Settings -> Appearance -> Accent colour: a row of ready colours.
 function createTigerestAccentControl({element, value, save}) {
     const appearance = window.TigerestAppearance;
     const node = element('div', 'tgs-accent');
-    if (!appearance) { node.textContent = '这个版本的界面不支持主题色。'; return node; }
+    if (!appearance) { node.textContent = purefinT('settings.thisVersionDoesNotSupport'); return node; }
     const swatches = element('div', 'tgs-accent-swatches');
     swatches.setAttribute('role', 'radiogroup');
-    swatches.setAttribute('aria-label', '主题色预设');
+    swatches.setAttribute('aria-label', purefinT('settings.colourPresets'));
     const status = element('div', 'tgs-accent-status');
     status.setAttribute('aria-live', 'polite');
-    const reset = element('button', 'tgs-accent-reset', '恢复默认');
+    const reset = element('button', 'tgs-accent-reset', purefinT('settings.reset'));
     reset.type = 'button';
     const buttons = appearance.presets.map(preset => {
         const button = element('button', 'tgs-accent-swatch');
@@ -1037,80 +1062,80 @@ function createTigerestAccentControl({element, value, save}) {
 function getTigerestSettingsCategories() {
     const sectionMeta = {
         main: {
-            title: '客户端',
+            title: 'App',
             glyph: 'desktop',
             icon: '&#xe30c;', // desktop_windows
-            subtitle: '窗口、启动与系统集成'
+            subtitle: purefinT('settings.windowStartupAndSystem')
         },
         appearance: {
-            title: '外观',
+            title: purefinT('settings.appearance'),
             glyph: 'palette',
             icon: '&#xe40a;', // palette
-            subtitle: '主题色'
+            subtitle: purefinT('settings.accentColourAndBuiltIn')
         },
         home: {
-            title: '首页设置',
+            title: purefinT('settings.home'),
             glyph: 'home',
             icon: '&#xe88a;', // home
-            subtitle: '启动全屏、展示顺序、汇总栏目与主题曲'
+            subtitle: purefinT('settings.homeAndDisplay')
         },
         audio: {
-            title: '音频',
+            title: 'Audio',
             glyph: 'audio',
             icon: '&#xe050;', // volume_up
-            subtitle: '输出设备、声道与直通'
+            subtitle: purefinT('settings.outputDeviceChannelsAndPassthrough')
         },
         video: {
-            title: '视频',
+            title: 'Video',
             glyph: 'video',
             icon: '&#xe04b;', // videocam
-            subtitle: '硬件解码、同步与转码策略'
+            subtitle: purefinT('settings.hardwareDecodingSyncAndTranscoding')
         },
         subtitles: {
-            title: '字幕',
+            title: purefinT('player.subtitles'),
             glyph: 'subtitles',
             icon: '&#xe01c;', // closed_caption
-            subtitle: '字体、样式、位置与 ASS 行为'
+            subtitle: purefinT('settings.fontStylePositionAndAss')
         },
         mpv: {
-            title: 'MPV 画质与插件',
+            title: purefinT('settings.mpvPictureQuality'),
             glyph: 'sliders',
             icon: '&#xe024;', // high_quality
-            subtitle: '渲染后端、插件与 mpv.conf 编辑器'
+            subtitle: purefinT('settings.renderBackendScriptsAndMpv')
         },
         danmaku: {
-            title: '弹幕样式',
+            title: 'Danmaku',
             glyph: 'chat',
             icon: '&#xe0b7;', // chat
-            subtitle: '弹幕服务地址与内置 uosc_danmaku 的长期默认外观'
+            subtitle: purefinT('settings.notUsed')
         },
         shortcuts: {
-            title: '快捷键',
+            title: purefinT('settings.keyboardShortcuts'),
             glyph: 'keyboard',
             icon: '&#xe312;', // keyboard
-            subtitle: '播放视频时的键盘快捷键'
+            subtitle: purefinT('settings.keyboardShortcutsDuringPlayback')
         }
     };
     if (window.tigerestAndroidApi || window.tigerestIPadApi) {
-        sectionMeta.main.subtitle = '服务器、窗口与网页浏览';
-        sectionMeta.audio.subtitle = '声道与音量均衡';
-        sectionMeta.mpv.title = '播放器';
-        sectionMeta.mpv.subtitle = '音轨偏好、HDR、缓存与弹幕';
-        sectionMeta.danmaku.subtitle = '服务地址、字号、描边、速度、透明度与显示范围';
+        sectionMeta.main.subtitle = purefinT('settings.serverAndWebInterface');
+        sectionMeta.audio.subtitle = purefinT('settings.channelsAndVolumeLeveling');
+        sectionMeta.mpv.title = 'Player';
+        sectionMeta.mpv.subtitle = purefinT('settings.languagesHdrAndBuffer');
+        sectionMeta.danmaku.subtitle = purefinT('settings.notUsed');
     }
     return [...jmpInfo.sections].sort((a, b) => a.order - b.order)
         .filter(entry => sectionMeta[entry.key] && jmpInfo.settingsDescriptions[entry.key])
         .map(entry => ({...entry, ...sectionMeta[entry.key]}));
 }
 
-// 弹幕服务地址 on the desktop: Dandanplay-compatible providers in order,
+// Danmaku service address on the desktop: Dandanplay-compatible providers in order,
 // separated by commas, each optionally followed by a note after | or #. The
 // danmaku script appends /api/v2/... to each address, so a path (the token a
 // self-hosted provider is deployed with) is kept. Returns the tidied value or
 // the reason it cannot be used.
 function tigerestDanmakuApiServers(text) {
     const entries = [];
-    for (const part of String(text ?? '').replaceAll('，', ',').split(',')) {
+    for (const part of String(text ?? '').replaceAll(', ', ',').split(',')) {
         const entry = part.trim();
         if (!entry) continue;
         const separator = entry.search(/[|#]/);
@@ -1121,7 +1146,7 @@ function tigerestDanmakuApiServers(text) {
             try { url = new URL(address); } catch (error) { url = null; }
         }
         if (!url || url.username || url.password || url.search || !url.hostname) {
-            return {error: `「${address || entry}」不是可用的弹幕服务地址：请填写以 http:// 或 https:// 开头的完整地址，不要带账号或查询参数；多个地址用逗号分隔。`};
+            return {error: purefinT('settings.invalidDanmakuAddress', { address: address || entry })};
         }
         entries.push(url.origin + url.pathname.replace(/\/+$/, '') + note);
     }
@@ -1132,8 +1157,8 @@ function tigerestDanmakuApiServers(text) {
 // the app and user groups, so these rows get a group of their own and the
 // app group becomes the library group.
 const TIGEREST_PLAYER_SETTINGS = ['main', 'video', 'audio', 'subtitles', 'mpv', 'danmaku', 'shortcuts'];
-const TIGEREST_LIBRARY_SETTINGS_TITLE = '媒体库设置';
-const TIGEREST_PLAYER_SETTINGS_TITLE = '播放器设置';
+const TIGEREST_LIBRARY_SETTINGS_TITLE = purefinT('settings.librarySettings');
+const TIGEREST_PLAYER_SETTINGS_TITLE = purefinT('settings.playerSettings');
 
 function tigerestSettingsGroupTitle(section) {
     return TIGEREST_PLAYER_SETTINGS.includes(section) ? TIGEREST_PLAYER_SETTINGS_TITLE : TIGEREST_LIBRARY_SETTINGS_TITLE;
@@ -1319,52 +1344,52 @@ const TIGEREST_SETTINGS_GLYPHS = Object.freeze({
 });
 const tigerestSettingsGlyph = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${TIGEREST_SETTINGS_GLYPHS[name] || TIGEREST_SETTINGS_GLYPHS.sliders}</svg>`;
 
-// The window's list. 播放, 账号 and 通知 belong to the server's account
+// The window's list. Playback, Account and Notifications belong to the server's account
 // (embySettings.js) and are there only while someone is signed in to Emby.
 const TIGEREST_SETTINGS_NAV = Object.freeze([
-    ['界面', ['appearance', 'home']],
-    ['播放', ['playback', 'video', 'audio', 'subtitles', 'danmaku', 'mpv', 'shortcuts']],
-    ['账号与客户端', ['account', 'notifications', 'main']]
+    [purefinT('settings.interface'), ['appearance', 'home']],
+    [purefinT('offline.play'), ['playback', 'video', 'audio', 'subtitles', 'danmaku', 'mpv', 'shortcuts']],
+    [purefinT('settings.accountApp'), ['account', 'notifications', 'main']]
 ]);
 // Which settings stand together on a page. A setting that is not named here
 // comes in a last card of its own, so a new one is never lost.
 const TIGEREST_SETTINGS_CARDS = Object.freeze({
     main: [
-        ['窗口', ['alwaysOnTop', 'forceFSScreen', 'allowBrowserZoom', 'enableInputRepeat']],
-        ['系统集成', ['enableWindowsMediaIntegration', 'enableWindowsTaskbarIntegration', 'enableWindowsTrayIcon']],
-        ['媒体库', ['localSearch', 'animeWall', 'animeMetadata']],
-        ['更新与诊断', ['checkForUpdates', 'autoFaultReports']],
-        ['兼容性', ['enableMPV', 'useOpenGL', 'autodetectCertBundle']]
+        [purefinT('settings.window'), ['alwaysOnTop', 'forceFSScreen', 'allowBrowserZoom', 'enableInputRepeat']],
+        [purefinT('settings.systemIntegration'), ['enableWindowsMediaIntegration', 'enableWindowsTaskbarIntegration', 'enableWindowsTrayIcon']],
+        [purefinT('settings.library'), ['localSearch', 'animeWall', 'animeMetadata']],
+        [purefinT('settings.updatesDiagnostics'), ['checkForUpdates', 'autoFaultReports']],
+        [purefinT('settings.compatibility'), ['enableMPV', 'useOpenGL', 'autodetectCertBundle']]
     ],
     appearance: [['', ['accent']]],
-    home: [['首页内容', ['displayOrder', 'summaryEntry', 'themeSongs']], ['启动', ['startupFullscreen']]],
+    home: [[purefinT('settings.home'), ['displayOrder', 'summaryEntry', 'themeSongs']], [purefinT('settings.startup'), ['startupFullscreen']]],
     audio: [
-        ['输出', ['devicetype', 'device', 'channels', 'normalize', 'exclusive']],
-        ['直通到功放', ['passthrough.ac3', 'passthrough.dts', 'passthrough.eac3', 'passthrough.dts-hd', 'passthrough.truehd']]
+        [purefinT('settings.output'), ['devicetype', 'device', 'channels', 'normalize', 'exclusive']],
+        ['Passthrough', ['passthrough.ac3', 'passthrough.dts', 'passthrough.eac3', 'passthrough.dts-hd', 'passthrough.truehd']]
     ],
     video: [
-        ['AI 补帧', ['aiRife', 'aiRifeModel', 'aiRifeTarget']],
-        ['系统原生补帧', ['nativeInterpolation', 'nativeInterpolationTarget']],
-        ['NVIDIA 画面增强', ['vfg', 'vfgFactor', 'rtxVsr', 'rtxHdr']],
-        ['显示器', ['refreshrate.auto_switch', 'hdr.auto_switch', 'iccProfile']],
-        ['播放', ['hardwareDecoding', 'deinterlace', 'sync_mode', 'cache', 'aspect', 'default_playback_speed', 'autoPictureInPicture']],
-        ['服务器转码', ['always_force_transcode', 'force_transcode_4k', 'force_transcode_hdr', 'force_transcode_dovi', 'force_transcode_hevc', 'force_transcode_av1', 'force_transcode_hi10p', 'prefer_transcode_to_h265', 'allow_transcode_to_hevc']]
+        [purefinT('settings.aiInterpolation'), ['aiRife', 'aiRifeModel', 'aiRifeTarget']],
+        [purefinT('settings.systemFrameInterpolation'), ['nativeInterpolation', 'nativeInterpolationTarget']],
+        [purefinT('settings.nvidiaEnhancement'), ['vfg', 'vfgFactor', 'rtxVsr', 'rtxHdr']],
+        ['Display', ['refreshrate.auto_switch', 'hdr.auto_switch', 'iccProfile']],
+        [purefinT('offline.play'), ['hardwareDecoding', 'deinterlace', 'sync_mode', 'cache', 'aspect', 'default_playback_speed', 'autoPictureInPicture']],
+        [purefinT('settings.serverTranscoding'), ['always_force_transcode', 'force_transcode_4k', 'force_transcode_hdr', 'force_transcode_dovi', 'force_transcode_hevc', 'force_transcode_av1', 'force_transcode_hi10p', 'prefer_transcode_to_h265', 'allow_transcode_to_hevc']]
     ],
     subtitles: [
-        ['文字', ['font', 'size', 'bold', 'color', 'border_color', 'border_size', 'background_color', 'background_transparency']],
-        ['位置', ['placement', 'vertical_position']],
-        ['ASS 特效字幕', ['ass_style_override', 'ass_scale_border_and_shadow']]
+        ['Text', ['font', 'size', 'bold', 'color', 'border_color', 'border_size', 'background_color', 'background_transparency']],
+        ['Position', ['placement', 'vertical_position']],
+        [purefinT('settings.assSubtitles'), ['ass_style_override', 'ass_scale_border_and_shadow']]
     ],
-    danmaku: [['样式', ['fontsize', 'bold', 'outline', 'shadow', 'opacity', 'scrolltime', 'displayarea']], ['弹幕服务', ['apiServer']]],
-    mpv: [['播放界面与插件', ['enableUosc', 'enableConsole', 'enableDanmaku']], ['渲染', ['renderBackend', 'configMode', 'systemConfigDir']]]
+    danmaku: [[purefinT('settings.style'), ['fontsize', 'bold', 'outline', 'shadow', 'opacity', 'scrolltime', 'displayarea']], [purefinT('settings.danmakuService'), ['apiServer']]],
+    mpv: [[purefinT('settings.playbackPlugins'), ['enableUosc', 'enableConsole', 'enableDanmaku']], ['Rendering', ['renderBackend', 'configMode', 'systemConfigDir']]]
 });
 // Settings whose control needs the whole width of the card.
 const TIGEREST_WIDE_SETTINGS = new Set(['appearance.accent', 'audio.device', 'danmaku.apiServer', 'mpv.systemConfigDir', 'mpv.screenshotDirectory']);
 // What people may call a page whose own rows do not say it.
 const TIGEREST_SETTINGS_WORDS = Object.freeze({
-    mpv: 'mpv.conf 配置 着色器 shader 画质预设 缩放 scale 去色带 deband 色调映射 hdr 滤镜',
-    shortcuts: '键盘 按键 热键', video: 'rife 补帧 插帧 vfg rtx', main: '更新 切换服务器 引导 离线 下载',
-    account: '头像 用户 密码 pin 退出登录 注销', notifications: '消息 推送 邮件 telegram webhook'
+    mpv: purefinT('settings.mpvConfConfigShaderQuality'),
+    shortcuts: purefinT('settings.keyboardKeysShortcutsHotkeys'), video: purefinT('settings.rifeInterpolationVfgRtx'), main: purefinT('settings.updateSwitchServerOnboardingOffline'),
+    account: purefinT('settings.avatarUserPasswordPinSign'), notifications: purefinT('settings.notificationsPushEmailTelegramWebhook')
 });
 
 const TIGEREST_SETTINGS_CSS = `
@@ -1396,7 +1421,7 @@ const TIGEREST_SETTINGS_CSS = `
     .tgs-find svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--tgs-sub); pointer-events: none; }
     .tgs-search { box-sizing: border-box; width: 100%; height: 40px; margin: 0; padding: 0 14px 0 40px; color: inherit; background: var(--tgs-field); border: 1px solid transparent; border-radius: 20px; outline: none; font: inherit; font-size: 14px; }
     .tgs-search::placeholder { color: #8E97A8; }
-    .tgs-search:focus { border-color: var(--tgs-accent, #FFB638); background: #ffffff14; }
+    .tgs-search:focus { border-color: var(--tgs-accent, #38D9FF); background: #ffffff14; }
     .tgs-nav { grid-area: nav; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 2px 12px calc(16px + var(--tgs-bottom)); border-right: 1px solid var(--tgs-line); scrollbar-width: thin; scrollbar-color: #434954 transparent; }
     .tgs-nav-title { flex: none; margin: 16px 12px 6px; color: #8E97A8; font-size: 12px; line-height: 1.5; font-weight: 600; }
     .tgs-nav-title:first-child { margin-top: 6px; }
@@ -1404,8 +1429,8 @@ const TIGEREST_SETTINGS_CSS = `
     #tigerest-settings-overlay .tgs-nav-item { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 15px; color: #D7DCE6; }
     .tgs-nav-item svg { color: #A6AEBD; }
     #tigerest-settings-overlay .tgs-nav-item:hover { background: #ffffff0d; color: #fff; }
-    #tigerest-settings-overlay .tgs-nav-item.active { background: rgb(var(--tgs-accent-rgb, 255 182 56) / .15); color: var(--tgs-accent-hi, #FFD58C); font-weight: 620; }
-    .tgs-nav-item.active svg { color: var(--tgs-accent, #FFB638); }
+    #tigerest-settings-overlay .tgs-nav-item.active { background: rgb(var(--tgs-accent-rgb, 255 182 56) / .15); color: var(--tgs-accent-hi, #8CEAFF); font-weight: 620; }
+    .tgs-nav-item.active svg { color: var(--tgs-accent, #38D9FF); }
     #tigerest-settings-overlay .is-searching .tgs-nav-item.active { background: none; color: #D7DCE6; font-weight: inherit; }
     .is-searching .tgs-nav-item.active svg { color: #A6AEBD; }
     .tgs-nav-item small, .tgs-nav-item .tgs-nav-go { display: none; }
@@ -1423,7 +1448,7 @@ const TIGEREST_SETTINGS_CSS = `
     .tgs-section-head h2 { margin: 0; font-size: 27px; line-height: 1.3; font-weight: 700; letter-spacing: 0; }
     .tgs-section-head p { margin: 4px 0 0; color: var(--tgs-sub); font-size: 14px; line-height: 1.6; }
     #tigerest-settings-overlay .tgs-reset { flex: none; margin-left: auto; min-height: 36px; padding: 0 14px; border: 1px solid #ffffff24; border-radius: 18px; background: none; color: #D7DCE6; font-size: 13px; white-space: nowrap; }
-    #tigerest-settings-overlay .tgs-reset:hover:not(:disabled) { border-color: var(--tgs-accent, #FFB638); color: var(--tgs-accent-hi, #FFD58C); }
+    #tigerest-settings-overlay .tgs-reset:hover:not(:disabled) { border-color: var(--tgs-accent, #38D9FF); color: var(--tgs-accent-hi, #8CEAFF); }
     .tgs-reset:disabled { opacity: .5; cursor: default; }
     .tgs-card { margin: 0 0 22px; }
     .tgs-card-title { margin: 0 0 8px 6px; color: #C6CCD8; font-size: 14px; line-height: 1.5; font-weight: 620; }
@@ -1437,13 +1462,13 @@ const TIGEREST_SETTINGS_CSS = `
     .tgs-setting > .tgs-control, .tgs-setting > .tgs-switch-wrap, .tgs-setting > .tgs-field { grid-column: 2; grid-row: 1 / span 2; }
     .tgs-setting-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; padding: 0; color: inherit; font-size: 15px; font-weight: 500; line-height: 1.5; }
     .tgs-help { margin: 0; color: var(--tgs-sub); font-size: 13px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
-    .tgs-restart { display: inline-block; padding: 0 7px; border-radius: 9px; background: rgb(var(--tgs-accent-rgb, 255 182 56) / .16); color: var(--tgs-accent-hi, #FFD58C); font-size: 11px; line-height: 18px; font-weight: 500; }
+    .tgs-restart { display: inline-block; padding: 0 7px; border-radius: 9px; background: rgb(var(--tgs-accent-rgb, 255 182 56) / .16); color: var(--tgs-accent-hi, #8CEAFF); font-size: 11px; line-height: 18px; font-weight: 500; }
     .tgs-control { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; margin: 0; padding: 0 14px; color: inherit; background: var(--tgs-field); border: 1px solid var(--tgs-field-line); border-radius: 12px; outline: none; font: inherit; font-size: 14px; }
     select.tgs-control { appearance: none; -webkit-appearance: none; padding-right: 36px; text-overflow: ellipsis; cursor: pointer;
         background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23A6AEBD' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 14px center / 12px 8px no-repeat, var(--tgs-field); }
     .tgs-control option, .tgs-control optgroup { color: #F6F8FC; background: #20252F; }
     .tgs-control:hover { border-color: #ffffff38; }
-    .tgs-control:focus { border-color: var(--tgs-accent, #FFB638); }
+    .tgs-control:focus { border-color: var(--tgs-accent, #38D9FF); }
     .tgs-control:disabled { opacity: .5; cursor: default; }
     .tgs-control[aria-invalid="true"] { border-color: #ff8b84; }
     textarea.tgs-control { height: auto; min-height: 150px; padding: 12px 14px; resize: vertical; font-family: Consolas, Menlo, monospace; }
@@ -1457,7 +1482,7 @@ const TIGEREST_SETTINGS_CSS = `
     .tgs-switch-state { display: none; }
     #tigerest-settings-overlay .tgs-switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; box-sizing: border-box; width: 46px; height: 28px; margin: 0; border: 0; border-radius: 14px; background: #ffffff2b; cursor: pointer; transition: background .18s; }
     #tigerest-settings-overlay .tgs-switch::before { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #E7EAF1; box-shadow: 0 1px 3px #0006; transition: transform .2s cubic-bezier(.3, 1.2, .5, 1), background .18s; }
-    #tigerest-settings-overlay .tgs-switch:checked { background: var(--tgs-accent, #FFB638); }
+    #tigerest-settings-overlay .tgs-switch:checked { background: var(--tgs-accent, #38D9FF); }
     #tigerest-settings-overlay .tgs-switch:checked::before { transform: translateX(18px); background: #fff; }
     #tigerest-settings-overlay .tgs-switch:disabled { opacity: .45; cursor: default; }
     .tgs-callout { margin: 0 0 22px; padding: 14px 18px; border-radius: 18px; background: #ffffff0a; color: #BFC6D3; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -1471,10 +1496,10 @@ const TIGEREST_SETTINGS_CSS = `
     #tigerest-settings-overlay .tgs-action { min-height: 40px; padding: 8px 18px; border: 0; border-radius: 20px; background: #ffffff14; color: #F6F8FC; font-size: 14px; line-height: 1.5; }
     #tigerest-settings-overlay .tgs-action:hover:not(:disabled) { background: #ffffff24; }
     #tigerest-settings-overlay .tgs-action:disabled { opacity: .4; cursor: default; }
-    #tigerest-settings-overlay .tgs-action.is-primary { background: var(--tgs-accent, #FFB638); color: var(--tgs-accent-ink, #14161C); font-weight: 620; }
-    #tigerest-settings-overlay .tgs-action.is-primary:hover:not(:disabled) { background: var(--tgs-accent-hi, #FFD58C); }
+    #tigerest-settings-overlay .tgs-action.is-primary { background: var(--tgs-accent, #38D9FF); color: var(--tgs-accent-ink, #14161C); font-weight: 620; }
+    #tigerest-settings-overlay .tgs-action.is-primary:hover:not(:disabled) { background: var(--tgs-accent-hi, #8CEAFF); }
     #tigerest-settings-overlay .tgs-action.is-danger { color: #FF9D97; }
-    #tigerest-settings-overlay :is(button, .tgs-switch):focus-visible { outline: 2px solid var(--tgs-accent, #FFB638); outline-offset: 2px; }
+    #tigerest-settings-overlay :is(button, .tgs-switch):focus-visible { outline: 2px solid var(--tgs-accent, #38D9FF); outline-offset: 2px; }
     .tgs-accent { display: grid; gap: 14px; justify-items: start; }
     .tgs-accent-swatches { display: grid; grid-template-columns: repeat(12, 42px); gap: 12px; padding: 5px 5px 0; }
     #tigerest-settings-overlay .tgs-accent-swatch { position: relative; box-sizing: border-box; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px #0000003d; transition: transform .16s ease, box-shadow .16s ease; }
@@ -1535,7 +1560,7 @@ const TIGEREST_SETTINGS_CSS = `
         #tigerest-settings-overlay .tgs-nav-item { grid-template-columns: 24px minmax(0, 1fr) auto; min-height: 62px; padding: 10px 14px; border-radius: 0; font-size: 16px; color: var(--tgs-text, #F6F8FC); }
         .tgs-nav-item:not(:last-child)::after { content: ''; position: absolute; left: 50px; right: 0; bottom: 0; border-bottom: 1px solid var(--tgs-line); }
         #tigerest-settings-overlay .tgs-nav-item.active { background: none; color: inherit; font-weight: inherit; }
-        .tgs-nav-item svg { color: var(--tgs-accent, #FFB638); }
+        .tgs-nav-item svg { color: var(--tgs-accent, #38D9FF); }
         .tgs-nav-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tgs-sub); font-size: 13px; line-height: 1.5; font-weight: 400; }
         .tgs-nav-item .tgs-nav-go { display: block; line-height: 0; }
         .tgs-nav-item .tgs-nav-go svg { color: #6E7787; }
@@ -1586,7 +1611,7 @@ const tigerestSettingsParts = Object.freeze({
         row.dataset.search = `${words} ${title} ${help || ''}`.toLowerCase();
         const label = tigerestSettingsElement('label', 'tgs-setting-title');
         label.appendChild(tigerestSettingsElement('span', '', title));
-        if (restart) label.appendChild(tigerestSettingsElement('span', 'tgs-restart', '需重启'));
+        if (restart) label.appendChild(tigerestSettingsElement('span', 'tgs-restart', purefinT('settings.restartRequired')));
         const input = control.matches('input,select,textarea') ? control : control.querySelector('input,select,textarea');
         if (input) {
             input.id ||= id || `tgs-input-${++tigerestSettingsIds}`;
@@ -1605,10 +1630,10 @@ const tigerestSettingsParts = Object.freeze({
         return row;
     },
     toggle(checked, change) {
-        const node = tigerestSettingsElement('div', 'tgs-switch-wrap'), state = tigerestSettingsElement('span', 'tgs-switch-state', checked ? '开启' : '关闭');
+        const node = tigerestSettingsElement('div', 'tgs-switch-wrap'), state = tigerestSettingsElement('span', 'tgs-switch-state', checked ? purefinT('settings.on') : purefinT('common.close'));
         const input = tigerestSettingsElement('input', 'tgs-switch');
         input.type = 'checkbox'; input.checked = checked;
-        input.addEventListener('change', () => { state.textContent = input.checked ? '开启' : '关闭'; change(input.checked, input); });
+        input.addEventListener('change', () => { state.textContent = input.checked ? purefinT('settings.on') : purefinT('common.close'); change(input.checked, input); });
         node.append(state, input);
         return node;
     },
@@ -1625,7 +1650,7 @@ const tigerestSettingsParts = Object.freeze({
         });
         // A value from elsewhere (a font picked in professional mode) is shown as it is.
         if (!unset && chosen < 0) {
-            const item = tigerestSettingsElement('option', '', `当前：${current}`);
+            const item = tigerestSettingsElement('option', '', purefinT('settings.currentValue', { value: current }));
             item.value = ''; item.selected = true; item.disabled = true;
             select.appendChild(item);
         }
@@ -1723,28 +1748,28 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
     const header = element('div', 'tgs-header');
     const closeButton = element('button', 'tgs-close');
     closeButton.type = 'button';
-    closeButton.title = '返回';
-    closeButton.setAttribute('aria-label', '返回');
+    closeButton.title = purefinT('settings.back');
+    closeButton.setAttribute('aria-label', purefinT('settings.back'));
     closeButton.innerHTML = tigerestSettingsGlyph('back', 20);
-    const headingTitle = element('h1', 'tgs-title', '设置');
+    const headingTitle = element('h1', 'tgs-title', purefinT('common.settings'));
     headingTitle.id = 'tgs-settings-title';
     const pageTitle = element('h1', 'tgs-page-title');
     const allButton = element('button', 'tgs-all');
     allButton.type = 'button';
-    allButton.title = '全部设置';
-    allButton.setAttribute('aria-label', '全部设置');
+    allButton.title = purefinT('settings.allSettings');
+    allButton.setAttribute('aria-label', purefinT('settings.allSettings'));
     allButton.innerHTML = tigerestSettingsGlyph('list', 22);
     const find = element('label', 'tgs-find');
     find.innerHTML = tigerestSettingsGlyph('search', 17);
     const search = element('input', 'tgs-search');
     search.type = 'search';
-    search.placeholder = '搜索设置';
-    search.setAttribute('aria-label', '搜索设置');
+    search.placeholder = purefinT('settings.searchSettings');
+    search.setAttribute('aria-label', purefinT('settings.searchSettings'));
     find.appendChild(search);
     header.append(closeButton, headingTitle, pageTitle, allButton, find);
 
     const nav = element('nav', 'tgs-nav');
-    nav.setAttribute('aria-label', '设置分类');
+    nav.setAttribute('aria-label', purefinT('settings.categories'));
     const navArt = element('div', 'tgs-nav-art');
     navArt.setAttribute('aria-hidden', 'true');
     nav.appendChild(navArt);
@@ -1843,8 +1868,8 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             actions.appendChild(node);
             return node;
         };
-        button('取消', false, 'color:#F6F8FC;background:#ffffff17');
-        const ok = button(okLabel, true, 'color:var(--tgs-accent-ink, #14161C);background:var(--tgs-accent, #FFB638);font-weight:620');
+        button(purefinT('server.cancel'), false, 'color:#F6F8FC;background:#ffffff17');
+        const ok = button(okLabel, true, 'color:var(--tgs-accent-ink, #14161C);background:var(--tgs-accent, #38D9FF);font-weight:620');
         box.appendChild(actions);
         modal.appendChild(box);
         document.addEventListener('keydown', onKey, true);
@@ -1860,6 +1885,12 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
     const saveSetting = (section, key, value) => {
         jmpInfo.settings[section][key] = value;
         if (section === 'appearance' && key === 'accent') window.TigerestAppearance?.applyAccent(value);
+        if (section === 'appearance' && key === 'builtInTheme') {
+            const enabled = Boolean(value);
+            if (window.__tigerestBootstrap?.settings?.appearance) window.__tigerestBootstrap.settings.appearance.builtInTheme = enabled;
+            try { window.localStorage.setItem('purefin_builtInTheme', String(enabled)); } catch {}
+            setTimeout(() => window.location.reload(), 120);
+        }
         if (section === 'video' && key === 'aiRife') updateRifeStatus();
         if (section === 'video' && (key === 'aiRifeModel' || key === 'aiRifeTarget')) {
             const control = settingControls.get(key);
@@ -1867,9 +1898,9 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             else if (control) control.select.value = String(control.options.findIndex(option => option.value == value));
             rifeExtensionPanel?.refreshPreferences();
         }
-        showSaved(restartSettings.has(`${section}.${key}`) ? '已保存；此项将在重启后生效。'
+        showSaved(restartSettings.has(`${section}.${key}`) ? purefinT('settings.savedTakesEffectAfterA')
             : section === 'video' && (key.startsWith('aiRife') || key.startsWith('vfg') || key.startsWith('nativeInterpolation'))
-                || section === 'danmaku' && key === 'apiServer' ? '已保存；重新打开视频后生效。' : '已保存并应用。');
+                || section === 'danmaku' && key === 'apiServer' ? purefinT('settings.savedTakesEffectWithThe') : purefinT('settings.savedAndApplied'));
     };
 
     let rifeCallout = null;
@@ -1879,14 +1910,14 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         const rife = mpvDiagnostics.rife;
         if (enabled && !rife.runtimeAvailable) {
             rifeCallout.textContent = typeof window.api.player.rifeExtensionStatus === 'function'
-                ? 'AI 补帧已开启；请先安装 NVIDIA RIFE 扩展并完全退出、重新启动客户端。运行库检查失败时仍可正常播放原帧。'
-                : 'AI 补帧已开启，但内置组件尚未加载。请完全退出并重新启动客户端；若仍不可用，请检查安装包是否完整。';
+                ? purefinT('settings.aiInterpolationOnPleaseInstall')
+                : purefinT('settings.aiInterpolationOnButThe');
         } else if (enabled && rife.state === 0) {
-            rifeCallout.textContent = 'AI 补帧已开启；重新打开视频后生效。';
+            rifeCallout.textContent = purefinT('settings.aiInterpolationOnTakesEffect');
         } else if (!enabled && (rife.state === 1 || rife.state === 2)) {
-            rifeCallout.textContent = 'AI 补帧设置已关闭；当前视频在重新打开后才会停止补帧。';
+            rifeCallout.textContent = purefinT('settings.aiInterpolationOffTakesEffect');
         } else {
-            rifeCallout.textContent = enabled ? rife.status : 'AI 补帧已关闭。';
+            rifeCallout.textContent = enabled ? rife.status : purefinT('settings.aiInterpolationOff');
         }
     };
 
@@ -1897,7 +1928,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             else button.removeAttribute('aria-current');
         }
         for (const [key, group] of groups) group.node.classList.toggle('active', key === section);
-        pageTitle.textContent = categories.get(section)?.title || '设置';
+        pageTitle.textContent = categories.get(section)?.title || purefinT('common.settings');
         account?.pages?.shown(section);
     };
     const showView = view => {
@@ -1947,12 +1978,12 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         const input = element('input', 'tgs-control');
         input.type = setting.inputType === 'number' || typeof currentValue === 'number' ? 'number' : 'text';
         input.value = currentValue == null ? '' : currentValue;
-        // The phone and iPad hosts check 弹幕服务地址 themselves.
+        // The phone and iPad hosts check the Danmaku service address themselves.
         const danmakuApiServer = section === 'danmaku' && key === 'apiServer'
             && !window.tigerestAndroidApi && !window.tigerestIPadApi;
         if (danmakuApiServer) {
             input.spellcheck = false;
-            input.placeholder = '留空使用大河弹幕服务';
+            input.placeholder = purefinT('settings.leaveEmpty');
         }
         input.addEventListener('change', () => {
             if (danmakuApiServer) {
@@ -1974,35 +2005,35 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
 
     // The player's present state, for the MPV page.
     const mpvSummary = () => {
-        const activeRoot = jmpInfo.mpvConfigDir || '尚未解析';
+        const activeRoot = jmpInfo.mpvConfigDir || purefinT('settings.notDetermined');
         const shaderFiles = Array.isArray(mpvDiagnostics.shaderFiles) ? mpvDiagnostics.shaderFiles : [];
         const shaderNames = shaderFiles
             .slice(0, 4)
             .map(path => String(path).replaceAll('\\', '/').split('/').pop())
-            .join('、');
-        const profileName = mpvDiagnostics.configuredProfile || '未声明（使用 mpv 默认）';
+            .join(', ');
+        const profileName = mpvDiagnostics.configuredProfile || purefinT('settings.notSetMpvDefault');
         const shaderSummary = shaderFiles.length
-            ? `${shaderFiles.length} 个：${shaderNames}${shaderFiles.length > 4 ? '…' : ''}`
-            : '0 个';
+            ? `${shaderFiles.length}: ${shaderNames}${shaderFiles.length > 4 ? '…' : ''}`
+            : purefinT('settings.none');
         const rendererName = mpvDiagnostics.renderBackend === 'gpu-next-native'
-            ? '原生 GPU-Next 嵌入'
-            : 'libmpv Render API 兼容模式';
-        const activeVo = mpvDiagnostics.currentVo || mpvDiagnostics.configuredVo || '等待播放';
+            ? purefinT('settings.gpuNextEmbedded')
+            : purefinT('settings.libmpvRenderApiCompatibility');
+        const activeVo = mpvDiagnostics.currentVo || mpvDiagnostics.configuredVo || purefinT('settings.waitingForPlayback');
         const actualScale = [
-            `亮度 ${mpvDiagnostics.scale || '未知'}`,
-            `色度 ${mpvDiagnostics.cscale || '未知'}`,
-            `缩小 ${mpvDiagnostics.dscale || '未知'}`
+            purefinT('diagnostics.luma', { value: mpvDiagnostics.scale || purefinT('common.unknown') }),
+            purefinT('diagnostics.chroma', { value: mpvDiagnostics.cscale || purefinT('common.unknown') }),
+            purefinT('diagnostics.downscale', { value: mpvDiagnostics.dscale || purefinT('common.unknown') })
         ].join(' / ');
         const sourceSize = mpvDiagnostics.sourceWidth && mpvDiagnostics.sourceHeight
             ? `${mpvDiagnostics.sourceWidth}×${mpvDiagnostics.sourceHeight}`
-            : '等待播放';
+            : purefinT('settings.waitingForPlayback');
         const outputSize = mpvDiagnostics.outputWidth && mpvDiagnostics.outputHeight
             ? `${mpvDiagnostics.outputWidth}×${mpvDiagnostics.outputHeight}`
-            : '等待播放';
+            : purefinT('settings.waitingForPlayback');
         const passSummary = mpvDiagnostics.voPassesAvailable
-            ? `可用（Fresh ${mpvDiagnostics.freshPassCount || 0} / Redraw ${mpvDiagnostics.redrawPassCount || 0} 项）`
-            : '等待视频开始渲染';
-        return `当前播放器：配置目录 ${activeRoot}。渲染后端：${rendererName}（当前 VO：${activeVo}）；当前画质档：${profileName}；视频 ${sourceSize} → 输出 ${outputSize}；实际缩放：${actualScale}；当前加载着色器：${shaderSummary}；完整帧流水线：${passSummary}。播放中按 Ctrl+J 开关统计总览、按数字 2 查看完整处理页，或按 Ctrl+Shift+J 直接显示完整页。GPU-Next 模式会把 mpv 子窗口绑定到客户端窗口；兼容模式则锁定 vo=libmpv，防止 profile 另开播放窗口。`;
+            ? purefinT('diagnostics.passesAvailable', { fresh: mpvDiagnostics.freshPassCount || 0, redraw: mpvDiagnostics.redrawPassCount || 0 })
+            : purefinT('settings.waitingForTheFirstFrame');
+        return purefinT('diagnostics.playerSummary', { activeRoot, rendererName, activeVo, profileName, sourceSize, outputSize, actualScale, shaderSummary, passSummary });
     };
     const readDiagnostics = async () => {
         try {
@@ -2020,25 +2051,25 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             button.addEventListener('click', action);
             actions.appendChild(button);
         };
-        if (window.TigerestUpdate) add('检查客户端更新', () => window.TigerestUpdate.check().catch(() => {}));
-        add('切换服务器', () => window.tigerestSwitchServer());
+        if (window.TigerestUpdate) add(purefinT('update.check'), () => window.TigerestUpdate.check().catch(() => {}));
+        add(purefinT('settings.changeServer'), () => window.tigerestSwitchServer());
         // Starts on the home page; from the first-run page, once a server's home page opens.
-        if (window.TigerestTour) add('重新打开引导', async () => { if (await leave()) window.TigerestTour.replay(); });
-        if (!window.tigerestAndroidApi) add('打开下载与离线媒体管理', async () => { if (await leave()) window.tigerestOpenOfflineLibrary(); });
-        if (window.tigerestIPadApi) add('管理配置档', async () => { if (await leave()) window.api.system.openProfiles(); });
+        if (window.TigerestTour) add(purefinT('settings.showTheIntroductionAgain'), async () => { if (await leave()) window.TigerestTour.replay(); });
+        if (!window.tigerestAndroidApi) add(purefinT('settings.openDownloadsAndOfflineMedia'), async () => { if (await leave()) window.tigerestOpenOfflineLibrary(); });
+        if (window.tigerestIPadApi) add(purefinT('settings.manageProfiles'), async () => { if (await leave()) window.api.system.openProfiles(); });
         return actions;
     };
     const resetSection = async (entry, button) => {
         const section = entry.key;
         if (section === 'shortcuts') {
             // The bindings are one hidden setting, which the generic reset keeps.
-            if (await confirmInPage('把全部快捷键恢复为默认按键？', '', '恢复默认')) shortcutEditor?.resetAll();
+            if (await confirmInPage(purefinT('settings.resetAllShortcutsToDefaults'), '', purefinT('settings.reset'))) shortcutEditor?.resetAll();
             return;
         }
         const note = section === 'mpv' && desktopMpvEditor
-            ? '只恢复本页的开关和渲染后端；mpv.conf 不会改动，要还原它请用下方编辑器里的「恢复默认配置」。'
-            : entry.account ? '只恢复这台设备上的客户端设置，服务器账号里的选项不变。' : '';
-        if (!(await confirmInPage(`恢复“${entry.title}”的默认设置？`, note, '恢复默认')) || cleaned) return;
+            ? purefinT('settings.resetsOnlyTheSwitchesOn')
+            : entry.account ? purefinT('settings.resetsOnlyLocalAppSettings') : '';
+        if (!(await confirmInPage(purefinT('settings.confirmResetSection', { title: entry.title }), note, purefinT('settings.reset'))) || cleaned) return;
         button.disabled = true;
         try {
             await window.api.settings.resetToDefault(section);
@@ -2046,7 +2077,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         } catch (error) {
             if (cleaned) return;
             button.disabled = false;
-            showSaved('恢复默认值失败，请重试。');
+            showSaved(purefinT('settings.failedToRestoreDefaultsPlease'));
             return;
         }
         if (cleaned) return;
@@ -2059,7 +2090,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         show(activeSection);
         fillAccount(section);
         next.node.querySelector('.tgs-reset')?.focus({preventScroll: true});
-        showSaved('已恢复默认值。');
+        showSaved(purefinT('settings.defaultsRestored'));
     };
 
     const buildSection = entry => {
@@ -2074,7 +2105,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         const title = element('h2', '', entry.title);
         title.id = `tgs-section-title-${section}`;
         groupTitle.append(title, element('p', '', entry.subtitle));
-        const open = element('button', 'tgs-open-section', '打开这一页');
+        const open = element('button', 'tgs-open-section', purefinT('settings.openThisPage'));
         open.type = 'button';
         open.addEventListener('click', () => { clearSearch(); activate(section); });
         groupHead.append(groupTitle, open);
@@ -2083,13 +2114,13 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         // before the sound's output, the rest after the client's own.
         const before = element('div', 'tgs-account-first'), after = element('div', 'tgs-account-last');
         if (entry.client) {
-            const reset = element('button', 'tgs-reset', '恢复本页默认值');
+            const reset = element('button', 'tgs-reset', purefinT('settings.resetThisPage'));
             reset.type = 'button';
             reset.addEventListener('click', () => resetSection(entry, reset));
             groupHead.appendChild(reset);
             if (section === 'main') group.appendChild(clientActions());
             if (section === 'mpv' && window.tigerestIPadApi) {
-                const advanced = element('button', 'tgs-action', '导入着色器与播放诊断');
+                const advanced = element('button', 'tgs-action', purefinT('settings.shadersAndDiagnostics'));
                 advanced.type = 'button';
                 advanced.addEventListener('click', () => window.api.system.openQualitySettings());
                 const actions = element('div', 'tgs-actions');
@@ -2120,7 +2151,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
                 && !(section === 'video' && setting.key.startsWith('vfg') && !mpvDiagnostics.vfg?.configured);
             const cards = [...(TIGEREST_SETTINGS_CARDS[section] || [])];
             const named = new Set(cards.flatMap(([, keys]) => keys));
-            cards.push([cards.length ? '更多' : '', [...descriptions.keys()].filter(key => !named.has(key))]);
+            cards.push([cards.length ? purefinT('settings.more') : '', [...descriptions.keys()].filter(key => !named.has(key))]);
             for (const [name, keys] of cards) {
                 const settings = keys.map(key => descriptions.get(key)).filter(offered);
                 if (!settings.length) continue;
@@ -2132,7 +2163,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
                         restart: restartSettings.has(path), wide: TIGEREST_WIDE_SETTINGS.has(path), id: `tgs-input-${section}-${setting.key}`});
                     // The player's own reason: no VapourSynth runtime, or not an RTX 40/50 card.
                     if (path === 'video.vfg' && (mpvDiagnostics.vfg.gpuSupported === false || !mpvDiagnostics.vfg.runtime))
-                        row.appendChild(element('div', 'tgs-help', `当前不可用：${mpvDiagnostics.vfg.reason}。`));
+                        row.appendChild(element('div', 'tgs-help', purefinT('settings.vfgUnavailable', { reason: mpvDiagnostics.vfg.reason })));
                     rows.appendChild(row);
                 }
                 group.appendChild(node);
@@ -2149,7 +2180,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
                     save: json => saveSetting('shortcuts', 'bindings', json), notify: showSaved,
                     rowClass: 'tgs-setting', searchPrefix: entry.title}) || null;
                 group.appendChild(editor ? editor.node
-                    : element('div', 'tgs-callout', '这个版本的播放器不支持修改快捷键。'));
+                    : element('div', 'tgs-callout', purefinT('settings.thisVersionDoesNotSupport2')));
                 if (editor) disposers.push(() => editor.dispose());
             }
             if (section === 'home') {
@@ -2175,14 +2206,14 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             const before = [], after = [];
             if (account.pages) for (const card of account.pages.cards(section)) (card.first ? before : after).push(card.node);
             else if (account.failed) {
-                const note = element('div', 'tgs-callout', '没有读到服务器账号里的选项。');
-                const actions = element('div', 'tgs-actions'), retry = element('button', 'tgs-action', '重新读取');
+                const note = element('div', 'tgs-callout', purefinT('settings.couldNotLoadServerAccount'));
+                const actions = element('div', 'tgs-actions'), retry = element('button', 'tgs-action', purefinT('settings.reload'));
                 retry.type = 'button';
                 retry.addEventListener('click', loadAccount);
                 actions.appendChild(retry);
                 note.appendChild(actions);
                 after.push(note);
-            } else if (!entry.client) after.push(element('div', 'tgs-callout', '正在读取服务器账号里的选项…'));
+            } else if (!entry.client) after.push(element('div', 'tgs-callout', purefinT('settings.loadingServerAccountSettings')));
             group.before.replaceChildren(...before);
             group.after.replaceChildren(...after);
         }
@@ -2198,8 +2229,8 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             if (cleaned || account !== attempt) { pages.dispose(); return; }
             attempt.pages = pages;
             pages.shown(activeSection);
-            if (pages.person) headingTitle.textContent = `${pages.person}的设置`;
-            navGroup('服务器', pages.links, link => {
+            if (pages.person) headingTitle.textContent = purefinT('settings.personSettings', { person: pages.person });
+            navGroup('Server', pages.links, link => {
                 const button = navItem(link, true);
                 button.addEventListener('click', async () => {
                     if (mpvConfEditor?.pendingErrors() && await mpvConfEditor.confirmLeave() === 'stay') return;
@@ -2209,13 +2240,13 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
             });
         } catch (error) {
             if (cleaned || account !== attempt) return;
-            console.warn('Tigerest Theater: unable to read the account settings', error);
+            console.warn('PureFin: unable to read the account settings', error);
             attempt.failed = true;
         }
         for (const section of groups.keys()) fillAccount(section);
     };
 
-    const empty = element('div', 'tgs-empty', '没有找到匹配的设置，换个词试试。');
+    const empty = element('div', 'tgs-empty', purefinT('settings.noMatchingSettingsFoundTry'));
     empty.hidden = true;
     const found = element('div', 'tgs-found');
     found.hidden = true;
@@ -2244,7 +2275,7 @@ async function mountTigerestSettings(host = null, initialSection = null, onRetur
         }
         empty.hidden = !searching || any;
         found.hidden = !any;
-        found.textContent = count ? `找到 ${count} 项设置` : '在这些页面里';
+        found.textContent = count ? purefinT('settings.searchCount', { count }) : purefinT('settings.onThesePages');
     };
     const clearSearch = () => { if (search.value) { search.value = ''; applySearch(); } };
     search.addEventListener('input', () => { applySearch(); content.scrollTop = 0; });
@@ -2393,7 +2424,7 @@ window.tigerestSettingsWindow = {
                 // The route takes the window with it as it goes; should it stay, the window still closes.
                 setTimeout(() => { if (current.owner === left) close(); }, 2500);
                 try { await current.onReturn(); }
-                catch (error) { console.warn('Tigerest Theater: unable to leave the settings', error); close(); }
+                catch (error) { console.warn('PureFin: unable to leave the settings', error); close(); }
             };
             current.ready = mountTigerestSettings(null, section, leave, abort.signal, {...options, nativeBack: true, onClose: gone}).then(panel => {
                 current.panel = panel || null;
@@ -2502,7 +2533,7 @@ window.tigerestSettingsGroupTitle = tigerestSettingsGroupTitle;
 window.tigerestSettingsCategories = getTigerestSettingsCategories;
 window.tigerestInstallSettingsMenu = installTigerestSettingsMenu;
 window.tigerestOpenMpvSettings = openTigerestSettings;
-// 设置 in a bar of the client's own: the page that was open last.
+// Settings in a bar of the client's own: the page that was open last.
 window.tigerestOpenSettings = () => openTigerestSettings(null);
 
 // Paint early while the native settings are in flight. Refresh again when
@@ -2606,50 +2637,8 @@ function installHorizontalShelfDragging() {
 function installHeaderControlsStyle() {
     if (document.getElementById('tigerest-header-controls-style')) return;
     const style = document.createElement('style'); style.id = 'tigerest-header-controls-style';
-    style.textContent = `
-        .headerRight, .tigerest-header-actions { gap: 6px; align-items: center; }
-        .tigerest-header-actions { display: flex; }
-        :is(.headerRight,.tigerest-header-actions) .headerButton, :is(.headerRight,.tigerest-header-actions) #tigerest-message-entry, :is(.headerRight,.tigerest-header-actions) #tigerest-watch-entry, :is(.headerRight,.tigerest-header-actions) #tigerest-update-button, .tg-home .tg-home-window-mode {
-            box-sizing: border-box; width: 36px; min-width: 36px; height: 36px; min-height: 36px;
-            flex: 0 0 auto; margin: 0; padding: 0; border: 1px solid rgba(230,222,205,.18);
-            border-radius: 10px; background: rgba(24,27,33,.78); color: #e9e6df;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.035); backdrop-filter: blur(12px);
-            font: 600 12px/1 system-ui,sans-serif; vertical-align: middle; cursor: pointer;
-            transition: background .16s,border-color .16s,color .16s;
-        }
-        :is(.headerRight,.tigerest-header-actions) .headerButton:hover, :is(.headerRight,.tigerest-header-actions) #tigerest-message-entry:hover, :is(.headerRight,.tigerest-header-actions) #tigerest-watch-entry:hover, :is(.headerRight,.tigerest-header-actions) #tigerest-update-button:hover, .tg-home .tg-home-window-mode:hover {
-            background: rgba(60,54,43,.9); border-color: rgb(var(--tgs-accent-rgb, 255 182 56) / .6); color: var(--tgs-accent-hi, #FFD58C);
-        }
-        :is(.headerRight,.tigerest-header-actions) .headerButton:focus-visible, :is(.headerRight,.tigerest-header-actions) #tigerest-message-entry:focus-visible, :is(.headerRight,.tigerest-header-actions) #tigerest-watch-entry:focus-visible, :is(.headerRight,.tigerest-header-actions) #tigerest-update-button:focus-visible, .tg-home .tg-home-window-mode:focus-visible {
-            outline: 2px solid var(--tgs-accent, #FFB638); outline-offset: 2px; border-color: var(--tgs-accent, #FFB638);
-        }
-        :is(.headerRight,.tigerest-header-actions) .headerButton.md-icon, :is(.headerRight,.tigerest-header-actions) .headerButton .md-icon { font-size: 20px; }
-        :is(.headerRight,.tigerest-header-actions) #tigerest-update-button svg { width: 20px; height: 20px; }
-        :is(.headerRight,.tigerest-header-actions) .headerUserButton { overflow: hidden; }
-        :is(.headerRight,.tigerest-header-actions) .headerUserButton img { object-fit: cover; border-radius: 8px; }
-        /* Jellyfin draws the avatar as an inline background on an inner
-           .headerButton div; keep the button look on the outer button only. */
-        :is(.headerRight,.tigerest-header-actions) .headerUserButton > .headerUserButtonRound {
-            width: 100%; min-width: 0; height: 100%; min-height: 0; border: 0; border-radius: inherit;
-            background-color: transparent; background-size: cover; background-position: center; background-repeat: no-repeat;
-            box-shadow: none; backdrop-filter: none; transform: none;
-        }
-        :is(.headerRight,.tigerest-header-actions) #tigerest-message-entry, :is(.headerRight,.tigerest-header-actions) #tigerest-watch-entry { width: auto; padding: 0 10px; white-space: nowrap; }
-        :is(.headerRight,.tigerest-header-actions) #tigerest-mpv-settings-button { width: auto; padding: 0 10px; color: var(--tgs-accent, #FFB638); border-color: rgb(var(--tgs-accent-rgb, 255 182 56) / .38); background: rgba(82,63,30,.28); font-weight: 700; white-space: nowrap; }
-        :is(.headerRight,.tigerest-header-actions) #tigerest-mpv-settings-button::after { content: '▾'; margin-left: 4px; font-size: 10px; opacity: .8; }
-        #tigerest-window-mode-button, .tg-home .tg-home-window-mode { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-        #tigerest-window-mode-button .tigerest-window-label { display: none; }
-        .tg-home .tg-home-window-mode { width: auto; padding: 0 10px; white-space: nowrap; }
-        .tg-home .tg-home-window-mode[hidden] { display: none; }
-        .tigerest-window-icon { flex: 0 0 auto; }
-        #tigerest-window-mode-button:disabled, .tg-home .tg-home-window-mode:disabled { cursor: wait; opacity: .6; }
-        /* Emby's gear opens the "Manage Emby Server" route that its avatar
-           menu also lists for administrators (and the avatar menu itself
-           otherwise), so the avatar is the one account/server entry. */
-        .headerRight .headerSettingsButton { display: none !important; }
-        @media(max-width:600px) { .headerRight, .tigerest-header-actions { flex-wrap: wrap; gap: 4px; } }
-        @media(pointer:coarse) { :is(.headerRight,.tigerest-header-actions) .headerButton, :is(.headerRight,.tigerest-header-actions) #tigerest-message-entry, :is(.headerRight,.tigerest-header-actions) #tigerest-watch-entry, :is(.headerRight,.tigerest-header-actions) #tigerest-update-button, .tg-home .tg-home-window-mode { min-height: 44px; min-width: 44px; } }
-    `;
+    // PureFin: keep Jellyfin's header intact, only making room for the app gear button.
+    style.textContent = '#tigerest-mpv-settings-button { display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; min-width: 44px !important; height: 44px !important; padding: 0 !important; margin: 0 !important; border-radius: 50%; }';
     document.head.appendChild(style);
 }
 
@@ -2665,8 +2654,7 @@ function currentServerLabel() {
         const record = model.parse(main.knownServers || '').find(server => server.key === key);
         if (record?.name) return record.name;
     }
-    if (main.serverConnectionMode === 'tigerest') return '大河专属 EMBY';
-    try { return new URL(current || window.location.href).host; } catch { return '当前服务器'; }
+    try { return new URL(current || window.location.href).host; } catch { return purefinT('settings.currentServer'); }
 }
 
 let clientMenu = null, clientMenuAnchor = null, clientSettingsBack = null;
@@ -2718,12 +2706,15 @@ function installClientMenuStyle() {
             box-shadow: 0 16px 40px rgba(0,0,0,.45); font: 14px/1.4 system-ui,"Microsoft YaHei",sans-serif; text-align: left; }
         #tigerest-client-menu .tigerest-client-menu-server { padding: 8px 10px 10px; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 4px; }
         #tigerest-client-menu .tigerest-client-menu-label { display: block; color: #a39b8d; font-size: 12px; }
-        #tigerest-client-menu .tigerest-client-menu-name { display: block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--tgs-accent-hi, #FFD58C); }
+        #tigerest-client-menu .tigerest-client-menu-name { display: block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--tgs-accent-hi, #8CEAFF); }
         #tigerest-client-menu [role="menuitem"] { display: flex; justify-content: space-between; gap: 18px; box-sizing: border-box; width: 100%; min-height: 40px; padding: 9px 10px;
             border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
         #tigerest-client-menu [role="menuitem"]:hover, #tigerest-client-menu [role="menuitem"]:focus-visible { background: rgb(var(--tgs-accent-rgb, 255 182 56) / .14); outline: none; }
-        #tigerest-client-menu [role="menuitem"]:focus-visible { box-shadow: inset 0 0 0 2px var(--tgs-accent, #FFB638); }
+        #tigerest-client-menu [role="menuitem"]:focus-visible { box-shadow: inset 0 0 0 2px var(--tgs-accent, #38D9FF); }
         #tigerest-client-menu kbd { color: #a39b8d; font: 12px/1.6 system-ui,sans-serif; }
+        #tigerest-client-menu .purefin-menu-badge { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--tgs-accent, #38D9FF); color: #050D1D; font-size: 11px; font-weight: 700; line-height: 1.5; }
+        #tigerest-mpv-settings-button { position: relative; }
+        #tigerest-mpv-settings-button.purefin-has-update::after { content: ''; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--tgs-accent, #38D9FF); box-shadow: 0 0 0 2px #0b111c; }
         @media (pointer: coarse) { #tigerest-client-menu [role="menuitem"] { min-height: 44px; } }
     `;
     document.head.appendChild(style);
@@ -2732,27 +2723,31 @@ function openClientMenu(anchor) {
     closeClientMenu(false);
     installClientMenuStyle();
     const menu = document.createElement('div');
-    menu.id = 'tigerest-client-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', '客户端菜单');
+    menu.id = 'tigerest-client-menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', purefinT('settings.appMenu'));
     const server = document.createElement('div'); server.className = 'tigerest-client-menu-server';
-    const label = document.createElement('span'); label.className = 'tigerest-client-menu-label'; label.textContent = '当前服务器';
+    const label = document.createElement('span'); label.className = 'tigerest-client-menu-label'; label.textContent = purefinT('settings.currentServer');
     const name = document.createElement('span'); name.className = 'tigerest-client-menu-name'; name.textContent = currentServerLabel();
     server.append(label, name); menu.append(server);
     const android = window.tigerestAndroidApi || window.api?.system?.isAndroid;
-    const item = (text, run, shortcut) => {
+    const item = (text, run, shortcut, badge) => {
         const entry = document.createElement('button');
         entry.type = 'button'; entry.setAttribute('role', 'menuitem'); entry.tabIndex = -1;
         entry.append(document.createTextNode(text));
+        if (badge) { const b = document.createElement('span'); b.className = 'purefin-menu-badge'; b.textContent = badge; entry.append(b); }
         if (shortcut) { const key = document.createElement('kbd'); key.textContent = shortcut; entry.append(key); }
         entry.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); closeClientMenu(false); run(); });
         menu.append(entry);
     };
-    item('切换 / 管理服务器', () => window.tigerestSwitchServer());
+    item(purefinT('settings.changeOrManageServers'), () => window.tigerestSwitchServer());
     // The Mac's shortcuts use Command, as its other applications do.
     const command = window.api?.system?.isMacos === true ? '⌘' : 'Ctrl+';
-    item('播放器设置（MPV）', () => window.tigerestOpenMpvSettings('mpv'), android ? '' : command + ',');
-    item('客户端设置', () => window.tigerestOpenMpvSettings('main'));
-    if (!android && window.tigerestOpenOfflineLibrary) item('下载与离线媒体', () => window.tigerestOpenOfflineLibrary());
-    if (window.tigerestLocalPlayerAvailable?.()) item('打开本地视频', () => window.tigerestOpenLocalFiles(), command + 'O');
+    item(purefinT('common.settings'), () => window.tigerestOpenSettings(), android ? '' : command + ',');
+    if (window.purefinOpenVersionDialog) {
+        const upd = window.purefinLatestRelease?.isNewer ? purefinT('settings.new') : '';
+        item(purefinT('settings.versionUpdates'), () => window.purefinOpenVersionDialog(), '', upd);
+    }
+    if (!android && window.tigerestOpenOfflineLibrary) item(purefinT('settings.downloadsAndOfflineMedia'), () => window.tigerestOpenOfflineLibrary());
+    if (window.tigerestLocalPlayerAvailable?.()) item(purefinT('menu.openLocalVideo'), () => window.tigerestOpenLocalFiles(), command + 'O');
     document.body.appendChild(menu);
     // Below the button, inside the viewport; a button moved into a compact
     // overflow menu has no box, so use the top-right corner then.
@@ -2804,25 +2799,15 @@ function installMpvSettingsEntry() {
             else openClientMenu(button);
         });
     };
-    // 设置 beside it, and in the pages that bring a bar of their own (the
-    // poster wall's copy).
+    // PureFin: single gear menu in the header; only bind explicit [data-tigerest-settings] buttons elsewhere.
     const mountSettings = () => {
-        const client = document.getElementById('tigerest-mpv-settings-button'), host = client?.parentElement;
-        let entry = document.getElementById('tigerest-settings-button');
-        if (host && entry?.parentElement !== host) {
-            if (!entry) {
-                entry = document.createElement('button');
-                entry.id = 'tigerest-settings-button'; entry.type = 'button';
-                entry.className = 'headerButton headerSectionItem paper-icon-button-light emby-button-focusscale';
-            }
-            host.insertBefore(entry, client);
-        }
-        for (const button of document.querySelectorAll('#tigerest-settings-button,[data-tigerest-settings]')) {
+        document.getElementById('tigerest-settings-button')?.remove();
+        for (const button of document.querySelectorAll('[data-tigerest-settings]')) {
             if (bound.has(button)) continue;
             bound.add(button);
             button.innerHTML = tigerestSettingsGlyph('gear', 20);
-            button.title = '设置';
-            button.setAttribute('aria-label', '设置');
+            button.title = purefinT('common.settings');
+            button.setAttribute('aria-label', purefinT('common.settings'));
             button.addEventListener('click', event => {
                 event.preventDefault();
                 event.stopPropagation();
@@ -2854,11 +2839,12 @@ function installMpvSettingsEntry() {
         button.id = 'tigerest-mpv-settings-button';
         button.type = 'button';
         button.className = 'headerButton headerSectionItem paper-icon-button-light emby-button-focusscale';
-        button.textContent = '客户端';
-        button.title = '客户端菜单：切换服务器、播放器设置';
-        button.setAttribute('aria-label', '客户端菜单：切换服务器、播放器设置');
+        button.innerHTML = tigerestSettingsGlyph('gear', 20);
+        button.title = purefinT('settings.purefinMenu');
+        button.setAttribute('aria-label', purefinT('settings.purefinMenu'));
         button.setAttribute('aria-haspopup', 'menu');
         button.setAttribute('aria-expanded', 'false');
+        if (window.purefinLatestRelease?.isNewer) button.classList.add('purefin-has-update');
         bind(button);
         userButton.parentElement.insertBefore(button, userButton);
     };
@@ -2894,8 +2880,8 @@ function installWindowModeEntry() {
     const buttons = () => document.querySelectorAll('#tigerest-window-mode-button,[data-tigerest-window-mode]');
     const updateButtons = () => {
         for (const button of buttons()) {
-            const label = fullscreen ? '窗口' : '全屏';
-            const title = fullscreen ? '退出全屏，恢复窗口（F11）' : '切换为全屏（F11）';
+            const label = fullscreen ? purefinT('settings.window') : purefinT('settings.fullScreen');
+            const title = fullscreen ? purefinT('settings.exitFullScreenF11') : purefinT('settings.fullScreenF11');
             const text = button.querySelector('.tigerest-window-label');
             if (text && text.textContent !== label) text.textContent = label;
             button.title = title;
@@ -2981,7 +2967,8 @@ if (!window.tigerestAndroidApi && !window.tigerestIPadApi) {
     window.initCompleted.then(() => window.tigerestShowMpvConfNotices?.(window.jmpInfo?.mpvConfNotices))
         .catch(error => console.warn('Unable to show mpv.conf notices', error));
 }
-installHorizontalShelfDragging();
+// PureFin: on Android, the web page scrolls via touch just like in a browser.
+if (!window.tigerestAndroidApi) installHorizontalShelfDragging();
 
 // A loaded server page names its remembered-server record. The native
 // selection commits that record once this page has loaded, so wait past the
@@ -3011,8 +2998,8 @@ function installServerSwitchEntry() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', installServerSwitchEntry, {once: true}); return; }
     if (/find-webclient\.html/i.test(window.location.pathname)) return;
     const style = document.createElement('style');
-    style.textContent = '.tigerest-switch-entry{display:block!important;position:relative!important;width:auto!important;max-width:100%;margin:8px auto 18px!important;padding:10px 18px!important;border:1px solid var(--tgs-accent-deep, #E0A031)!important;border-radius:8px;background:#211e19!important;color:var(--tgs-accent, #FFB638)!important;font:500 15px/1.4 system-ui!important;cursor:pointer;z-index:1}';
-    style.textContent += '.tg-home .tigerest-home-server{box-sizing:border-box;display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:11em;min-height:36px;padding:0 10px;border:1px solid rgb(var(--tgs-accent-deep-rgb, 224 160 49) / 0.44);border-radius:10px;background:#211e19;color:var(--tgs-accent, #FFB638);font:600 12px/1.4 system-ui,sans-serif;white-space:nowrap;cursor:pointer}.tg-home .tigerest-home-server span{overflow:hidden;text-overflow:ellipsis}.tg-home .tigerest-home-server svg{display:none;flex:0 0 auto}@media(pointer:coarse){.tg-home .tigerest-home-server{min-height:44px}}';
+    style.textContent = '.tigerest-switch-entry{display:block!important;position:relative!important;width:auto!important;max-width:100%;margin:8px auto 18px!important;padding:10px 18px!important;border:1px solid var(--tgs-accent-deep, #E0A031)!important;border-radius:8px;background:#211e19!important;color:var(--tgs-accent, #38D9FF)!important;font:500 15px/1.4 system-ui!important;cursor:pointer;z-index:1}';
+    style.textContent += '.tg-home .tigerest-home-server{box-sizing:border-box;display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:11em;min-height:36px;padding:0 10px;border:1px solid rgb(var(--tgs-accent-deep-rgb, 224 160 49) / 0.44);border-radius:10px;background:#211e19;color:var(--tgs-accent, #38D9FF);font:600 12px/1.4 system-ui,sans-serif;white-space:nowrap;cursor:pointer}.tg-home .tigerest-home-server span{overflow:hidden;text-overflow:ellipsis}.tg-home .tigerest-home-server svg{display:none;flex:0 0 auto}@media(pointer:coarse){.tg-home .tigerest-home-server{min-height:44px}}';
     // Compact steps chosen by fitHomeHeading() from the heading's own width.
     style.textContent += '.tg-home-nav-heading[data-tigerest-compact~=window] .tg-home-window-mode{min-width:36px;padding:0 9px}.tg-home-nav-heading[data-tigerest-compact~=window] .tg-home-window-mode .tigerest-window-label{display:none}'
         + '.tg-home-nav-heading[data-tigerest-compact~=server] .tigerest-home-server{min-width:36px;padding:0 9px;justify-content:center}.tg-home-nav-heading[data-tigerest-compact~=server] .tigerest-home-server span{display:none}.tg-home-nav-heading[data-tigerest-compact~=server] .tigerest-home-server svg{display:block}'
@@ -3050,7 +3037,7 @@ function installServerSwitchEntry() {
     const homeLabel = button => {
         const name = currentServerLabel();
         button.querySelector('span').textContent = name;
-        button.title = `当前服务器：${name}。切换服务器`;
+        button.title = purefinT('menu.currentServerSwitch', { name });
         button.setAttribute('aria-label', button.title);
         const heading = button.closest(homeSelector);
         if (heading) fitHomeHeading(heading);
@@ -3074,13 +3061,13 @@ function installServerSwitchEntry() {
             homeLabel(button);
             for (const node of [heading, button, windowMode]) if (node) headingSizes?.observe(node);
         }
-        const pages = [...root.querySelectorAll(selector)];
-        if (root.matches?.(selector)) pages.unshift(root);
+        // PureFin: do not inject extra buttons into login pages.
+        const pages = [];
         for (const page of pages) {
             const existing = page.querySelector('.tigerest-switch-entry');
             if (existing) { bind(existing); continue; }
             const button = document.createElement('button');
-            button.type = 'button'; button.className = 'tigerest-switch-entry'; button.textContent = '切换服务器';
+            button.type = 'button'; button.className = 'tigerest-switch-entry'; button.textContent = purefinT('settings.changeServer');
             bind(button);
             page.insertBefore(button, page.firstChild);
         }

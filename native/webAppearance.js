@@ -41,25 +41,25 @@ function mountTigerestAppearanceStyles() {
         style.setAttribute(TIGEREST_APPEARANCE_OWNER_ATTRIBUTE, TIGEREST_APPEARANCE_OWNER);
         style.textContent = `
             :root {
-                --tgs-accent: #FFB638;
-                --tgs-accent-rgb: 255 182 56;
-                --tgs-accent-soft: rgb(255 182 56 / .16);
-                --tgs-accent-hi: #FFD58C;
-                --tgs-accent-hi-rgb: 255 213 140;
-                --tgs-accent-deep: #E0A031;
-                --tgs-accent-deep-rgb: 224 160 49;
+                --tgs-accent: #38D9FF;
+                --tgs-accent-rgb: 56 217 255;
+                --tgs-accent-soft: rgb(56 217 255 / .16);
+                --tgs-accent-hi: #8CEAFF;
+                --tgs-accent-hi-rgb: 140 234 255;
+                --tgs-accent-deep: #00A8FF;
+                --tgs-accent-deep-rgb: 0 168 255;
                 --tgs-accent-ink: #14161C;
-                --tgs-accent-cool-rgb: 127 132 195;
+                --tgs-accent-cool-rgb: 0 132 255;
                 --tgs-bg: #10131A;
                 /* The glow every page stands on: soft pools of the theme colour,
                    gradients only, painted once. Pages with artwork lay it, blurred,
                    over this; windows and covers that hide the page use it alone. */
                 --tgs-backdrop:
-                    radial-gradient(max(680px, 48vw) max(420px, 30vw) at 6% -6%, rgb(var(--tgs-accent-rgb, 255 182 56) / .3) 0%, rgb(var(--tgs-accent-rgb, 255 182 56) / .1) 46%, transparent 75%),
-                    radial-gradient(max(620px, 44vw) max(400px, 28vw) at 96% 4%, rgb(var(--tgs-accent-cool-rgb, 127 132 195) / .3) 0%, rgb(var(--tgs-accent-cool-rgb, 127 132 195) / .1) 50%, transparent 78%),
-                    radial-gradient(max(600px, 42vw) max(340px, 24vw) at 76% 106%, rgb(var(--tgs-accent-deep-rgb, 224 160 49) / .2) 0%, transparent 74%),
-                    radial-gradient(max(520px, 36vw) max(300px, 22vw) at 8% 98%, rgb(var(--tgs-accent-cool-rgb, 127 132 195) / .15) 0%, transparent 72%),
-                    radial-gradient(72% 38% at 46% 44%, rgb(var(--tgs-accent-hi-rgb, 255 213 140) / .05) 0%, transparent 100%),
+                    radial-gradient(max(680px, 48vw) max(420px, 30vw) at 6% -6%, rgb(var(--tgs-accent-rgb, 56 217 255) / .3) 0%, rgb(var(--tgs-accent-rgb, 56 217 255) / .1) 46%, transparent 75%),
+                    radial-gradient(max(620px, 44vw) max(400px, 28vw) at 96% 4%, rgb(var(--tgs-accent-cool-rgb, 0 132 255) / .3) 0%, rgb(var(--tgs-accent-cool-rgb, 0 132 255) / .1) 50%, transparent 78%),
+                    radial-gradient(max(600px, 42vw) max(340px, 24vw) at 76% 106%, rgb(var(--tgs-accent-deep-rgb, 0 168 255) / .2) 0%, transparent 74%),
+                    radial-gradient(max(520px, 36vw) max(300px, 22vw) at 8% 98%, rgb(var(--tgs-accent-cool-rgb, 0 132 255) / .15) 0%, transparent 72%),
+                    radial-gradient(72% 38% at 46% 44%, rgb(var(--tgs-accent-hi-rgb, 140 234 255) / .05) 0%, transparent 100%),
                     linear-gradient(170deg, #141c2c 0%, #10172a 42%, #0c1019 100%);
                 /* Panels over it: see-through, with a lit edge. */
                 --tgs-glass: rgba(26, 31, 44, .44);
@@ -139,10 +139,6 @@ function mountTigerestAppearanceStyles() {
                 body.tigerest-appearance-ready .itemBackdropContainer > .itemBackdrop { top: var(--header-height, 0px); }
             }
 
-            .cardOverlayFab-primary:is([data-action="play"], [data-action="resume"], [data-action="playallfromhere"]) {
-                display: none !important;
-            }
-
             .detailSelectSeasonContainer { padding-bottom: 22px !important; }
 
             .emby-scrollbuttons-scrollbutton {
@@ -160,7 +156,7 @@ function mountTigerestAppearanceStyles() {
             .emby-scrollbuttons-scrollbutton:focus-visible {
                 color: var(--tgs-accent) !important;
                 background: rgba(17, 20, 27, .96) !important;
-                border-color: rgb(var(--tgs-accent-rgb, 255 182 56) / .5) !important;
+                border-color: rgb(var(--tgs-accent-rgb, 56 217 255) / .5) !important;
             }
             .emby-scrollbuttons-scrollbutton .md-icon { font-size: 26px !important; }
 
@@ -296,7 +292,7 @@ function mountTigerestAppearanceStyles() {
                 height: 2px;
                 border-radius: 999px;
                 background: var(--tgs-accent);
-                box-shadow: 0 0 14px rgb(var(--tgs-accent-rgb, 255 182 56) / .44);
+                box-shadow: 0 0 14px rgb(var(--tgs-accent-rgb, 56 217 255) / .44);
             }
 
             .dialog,
@@ -471,6 +467,23 @@ function mountTigerestAppearanceStyles() {
                 border-right: 1px solid rgba(255, 255, 255, .11);
                 box-shadow: 18px 0 54px rgba(0, 0, 0, .36) !important;
             }
+            .MuiDrawer-paper, .MuiMenu-paper, .MuiPopover-paper {
+                background: rgba(14, 19, 29, .68) !important;
+                background-image: none !important;
+                border-right: 1px solid rgba(255, 255, 255, .10) !important;
+                box-shadow: 18px 0 54px rgba(0, 0, 0, .36) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+                backdrop-filter: blur(22px) saturate(140%) !important;
+            }
+            header.MuiAppBar-positionFixed,
+            .skinHeader:not(.osdHeader),
+            .skinHeader-withBackground:not(.osdHeader) {
+                background: rgba(14, 19, 29, .58) !important;
+                background-image: none !important;
+                border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+                -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+                backdrop-filter: blur(22px) saturate(140%) !important;
+            }
 
             .mainDrawer .navDrawerListItem {
                 margin-right: .65em;
@@ -560,7 +573,7 @@ function mountTigerestAppearanceStyles() {
             .emby-input:focus,
             .emby-textarea:focus,
             .emby-select-withcolor:focus {
-                border-color: rgb(var(--tgs-accent-rgb, 255 182 56) / .70) !important;
+                border-color: rgb(var(--tgs-accent-rgb, 56 217 255) / .70) !important;
                 background-color: rgba(255, 255, 255, .075) !important;
                 box-shadow: 0 0 0 3px var(--tgs-accent-soft) !important;
             }
@@ -1390,8 +1403,67 @@ function initializeTigerestAppearance() {
     }, true);
 }
 
-if (document.head && document.documentElement) {
-    initializeTigerestAppearance();
-} else {
-    document.addEventListener('DOMContentLoaded', initializeTigerestAppearance, {once: true});
+let pureFinAppearanceInitialized = false;
+function isPureFinBuiltInThemeEnabled() {
+    try {
+        const stored = window.localStorage.getItem('purefin_builtInTheme');
+        if (stored === 'true') return true;
+        if (stored === 'false') return false;
+    } catch {}
+    try {
+        const s = window.__tigerestBootstrap?.settings?.appearance;
+        if (s && typeof s.builtInTheme === 'boolean') return s.builtInTheme;
+    } catch {}
+    try {
+        const raw = JSON.parse(window.sessionStorage.getItem('settings') || '{}');
+        if (typeof raw?.appearance?.builtInTheme === 'boolean') return raw.appearance.builtInTheme;
+    } catch {}
+    return false;
+}
+
+function disablePureFinAppearance() {
+    const style = document.head?.querySelector(`style[${TIGEREST_APPEARANCE_OWNER_ATTRIBUTE}="${TIGEREST_APPEARANCE_OWNER}"]`);
+    style?.remove();
+    const root = document.documentElement;
+    if (root) {
+        root.classList.remove('tigerest-ambient-bare-a', 'tigerest-ambient-bare-b', 'tigerest-ambient-phase-a', 'tigerest-ambient-phase-b');
+        root.style.removeProperty('--tigerest-ambient-a');
+        root.style.removeProperty('--tigerest-ambient-b');
+    }
+    document.querySelectorAll(`[${TIGEREST_FLAT_GLASS}]`).forEach(el => {
+        el.removeAttribute(TIGEREST_FLAT_GLASS);
+        el.style.removeProperty('--tigerest-flat-glass-bg');
+    });
+}
+
+function enablePureFinAppearance() {
+    if (!pureFinAppearanceInitialized) {
+        pureFinAppearanceInitialized = true;
+        initializeTigerestAppearance();
+    } else {
+        mountTigerestAppearanceStyles();
+        document.documentElement?.classList.add('tigerest-ambient-bare-a', 'tigerest-ambient-bare-b');
+        scheduleTigerestAmbient(document);
+        scheduleTigerestHeaderGlass();
+    }
+}
+
+window.PureFinTheme = {
+    isEnabled: isPureFinBuiltInThemeEnabled,
+    setEnabled(enabled) {
+        if (enabled) {
+            if (document.head && document.documentElement) enablePureFinAppearance();
+            else document.addEventListener('DOMContentLoaded', enablePureFinAppearance, {once: true});
+        } else {
+            disablePureFinAppearance();
+        }
+    }
+};
+
+if (isPureFinBuiltInThemeEnabled()) {
+    if (document.head && document.documentElement) {
+        enablePureFinAppearance();
+    } else {
+        document.addEventListener('DOMContentLoaded', enablePureFinAppearance, {once: true});
+    }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The dark tile of the Tigerest artwork (bundle/osx/tigerest.icns). -->
-    <color name="ic_launcher_background">#171717</color>
+    <!-- PureFin deep ocean background matching the adaptive icon artwork. -->
+    <color name="ic_launcher_background">#050D1D</color>
 </resources>
