@@ -26,7 +26,7 @@ done
 # 3. Build + unit tests directly in $ANDROID_DIR
 cd "$ANDROID_DIR"
 bash ./gradlew --no-daemon -q --init-script "$HERE/kino-init.gradle" --project-cache-dir "$KINO_BUILD_DIR/gradle-project" \
-  -Pkino.abis="$ABIS" testDebugUnitTest assembleRelease
+  -Pkino.abis="$ABIS" testDebugUnitTest lintDebug assembleRelease
 # 4. Sign and verify APK (keystore outside the repo; generated once, never regenerated)
 if [ ! -f "$SIGN/purefin-release.jks" ]; then
   echo "Keystore missing: $SIGN/purefin-release.jks"; exit 1

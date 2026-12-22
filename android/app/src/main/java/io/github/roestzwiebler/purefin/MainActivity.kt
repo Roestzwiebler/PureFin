@@ -96,8 +96,20 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
         if(!videoPlaying) model.orientation.end()
         syncSystemRotation()
         contentResolver.registerContentObserver(Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION),false,rotationObserver)
-        registerReceiver(smallWindowActions,IntentFilter().apply { addAction(SMALL_BACK); addAction(SMALL_PAUSE); addAction(SMALL_FORWARD) },Context.RECEIVER_NOT_EXPORTED)
+        val smallWindowFilter = IntentFilter().apply { addAction(SMALL_BACK); addAction(SMALL_PAUSE); addAction(SMALL_FORWARD) }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(smallWindowActions, smallWindowFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(smallWindowActions, smallWindowFilter)
+        }
         window.setDecorFitsSystemWindows(false)
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.TRANSPARENT
+        }
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
         window.isNavigationBarContrastEnforced = false
         try {
@@ -363,7 +375,9 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
     }
     override fun onPictureInPictureUiStateChanged(state: PictureInPictureUiState) {
         super.onPictureInPictureUiStateChanged(state)
-        if(state.isTransitioningToPip) shrink() else if(!isInPictureInPictureMode) grow()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            if (state.isTransitioningToPip) shrink() else if (!isInPictureInPictureMode) grow()
+        }
     }
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean,newConfig: Configuration) { super.onPictureInPictureModeChanged(isInPictureInPictureMode,newConfig); if(isInPictureInPictureMode) shrink() else grow() }
     private fun syncSystemRotation() {

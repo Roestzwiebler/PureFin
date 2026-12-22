@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 // MAJOR.MINOR.PATCH, plus a fourth number (1-99) for an Android-only fix such as 2.9.5.1.
 val appVersion = "3.3.6"
 // PureFin: own revision per rebuild of the same upstream version (pf1, pf2 ...).
-val kinoRevision = 1
+val kinoRevision = 2
 val versionParts = appVersion.split('.').map(String::toInt)
 check(versionParts.size in 3..4 && versionParts.drop(1).take(2).all { it in 0..99 } && versionParts.getOrElse(3) { 1 } in 1..99) { "Invalid app version $appVersion" }
 // The commit this build comes from, shown with the version on the update page.
@@ -14,7 +14,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "io.github.roestzwiebler.purefin"
-        minSdk = 35
+        minSdk = 31
         targetSdk = 36
         // Two digits for each number after the first: 2.9.5 is 2090500, 2.9.5.1 is 2090501.
         // PureFin: upstream versionCode * 100 + own revision so rebuilds install cleanly as updates.
@@ -32,6 +32,7 @@ android {
     buildFeatures { buildConfig = true }
     packaging { jniLibs { useLegacyPackaging = false } }
     testOptions { unitTests.isReturnDefaultValues = true }
+    lint { checkOnly += setOf("NewApi", "InlinedApi"); abortOnError = true }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 val kinoSharedFiles = listOf("serverKind.js","mpvVideoPlayer.js","mpvAudioPlayer.js","inputPlugin.js","sessionNavigationPlugin.js","jellyfinPlugin.js","connectivityHelper.js","serverHistory.js","nativeshell.js","offline.js","webAppearance.js","ambientBackdrop.js","find-webclient.html","find-webclient.css","find-webclient.js","logo.png")

@@ -31,7 +31,7 @@
 ## Installation
 
 1. Download the latest `PureFin-*-arm64-v8a-*.apk` from [**Releases**](https://github.com/Roestzwiebler/PureFin/releases/latest).
-2. Install the APK on your Android device (**Android 15+** required).
+2. Install the APK on your Android device (**Android 12+** required).
 3. Open PureFin and enter your Jellyfin server URL.
 
 ## License & Credits
