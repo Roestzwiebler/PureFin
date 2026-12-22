@@ -1,0 +1,64 @@
+name: Test PureFin on Android 12 Emulator (API 31)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android-12-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Extract x86_64 mpv-android runtime
+        env:
+          KINO_DEPS: ${{ runner.temp }}/purefin-deps
+          KINO_JNILIBS: ${{ runner.temp }}/purefin-deps/jniLibs
+        run: |
+          mkdir -p "$KINO_DEPS"
+          URL=$(python3 -c "import json; print(json.load(open('android/native-runtime.lock.json'))['artifact']['url'])")
+          curl -sSLf -o "$KINO_DEPS/mpv.apk" "$URL"
+          python3 -I android/kino/extract_runtime.py "$PWD" "$KINO_DEPS/mpv.apk" "$KINO_JNILIBS"
+          ls -la "$KINO_JNILIBS/x86_64"
+
+      - name: Run instrumentation tests & launch smoke test on Android 12 (API 31)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          KINO_JNILIBS: ${{ runner.temp }}/purefin-deps/jniLibs
+          KINO_BUILD_DIR: ${{ runner.temp }}/purefin-build
+        with:
+          api-level: 31
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            cd android
+            bash ./gradlew --no-daemon --init-script kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest
+            adb logcat -c
+            adb shell am start -W -n io.github.roestzwiebler.purefin.debug/io.github.roestzwiebler.purefin.MainActivity
+            sleep 8
+            PID=$(adb shell pidof io.github.roestzwiebler.purefin.debug || true)
+            echo "APP PID on Android 12 (API 31): $PID"
+            test -n "$PID"
+            CRASHES=$(adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*io\.github\.roestzwiebler\.purefin" || true)
+            if [ -n "$CRASHES" ]; then
+              echo "CRASH DETECTED:"
+              echo "$CRASHES"
+              exit 1
+            fi
+            echo "ANDROID 12 SMOKE TEST PASSED (no crashes, process alive)"
