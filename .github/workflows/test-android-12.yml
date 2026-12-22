@@ -54,9 +54,10 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            bash android/gradlew -p android --no-daemon --init-script kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest installDebug
+            bash android/gradlew -p android --no-daemon --init-script kino/kino-init.gradle -Pkino.abis=x86_64 connectedDebugAndroidTest
+            bash android/gradlew -p android --no-daemon --init-script kino/kino-init.gradle -Pkino.abis=x86_64 installDebug
             adb logcat -c
             adb shell am start -W -n io.github.roestzwiebler.purefin.debug/io.github.roestzwiebler.purefin.MainActivity
             sleep 8
             adb shell pidof io.github.roestzwiebler.purefin.debug
-            bash -c "! adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*io\.github\.roestzwiebler\.purefin""
+            python3 -c "import subprocess,sys; out=subprocess.check_output(['adb','logcat','-d'], text=True, errors='ignore'); bad=[l for l in out.splitlines() if 'FATAL EXCEPTION' in l or ('AndroidRuntime' in l and 'purefin' in l)]; print('\n'.join(bad)); sys.exit(1 if bad else 0)"
