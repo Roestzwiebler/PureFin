@@ -1,11 +1,15 @@
-name: Test PureFin on Android 12 Emulator (API 31)
+name: Test PureFin on Android Emulators (API 31 & 35)
 
 on:
   workflow_dispatch:
 
 jobs:
-  android-12-emulator:
+  emulator-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [31, 35]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,15 +35,14 @@ jobs:
           URL=$(python3 -c "import json; print(json.load(open('android/native-runtime.lock.json'))['artifact']['url'])")
           curl -sSLf -o "$KINO_DEPS/mpv.apk" "$URL"
           python3 -I android/kino/extract_runtime.py "$PWD" "$KINO_DEPS/mpv.apk" "$KINO_JNILIBS"
-          ls -la "$KINO_JNILIBS/x86_64"
 
-      - name: Run instrumentation tests & launch smoke test on Android 12 (API 31)
+      - name: Run instrumentation tests & launch smoke test (API ${{ matrix.api-level }})
         uses: reactivecircus/android-emulator-runner@v2
         env:
           KINO_JNILIBS: ${{ runner.temp }}/purefin-deps/jniLibs
           KINO_BUILD_DIR: ${{ runner.temp }}/purefin-build
         with:
-          api-level: 31
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: default
           profile: pixel_6
@@ -53,7 +56,7 @@ jobs:
             adb shell am start -W -n io.github.roestzwiebler.purefin.debug/io.github.roestzwiebler.purefin.MainActivity
             sleep 8
             PID=$(adb shell pidof io.github.roestzwiebler.purefin.debug || true)
-            echo "APP PID on Android 12 (API 31): $PID"
+            echo "APP PID on API ${{ matrix.api-level }}: $PID"
             test -n "$PID"
             CRASHES=$(adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*io\.github\.roestzwiebler\.purefin" || true)
             if [ -n "$CRASHES" ]; then
@@ -61,4 +64,4 @@ jobs:
               echo "$CRASHES"
               exit 1
             fi
-            echo "ANDROID 12 SMOKE TEST PASSED (no crashes, process alive)"
+            echo "API ${{ matrix.api-level }} SMOKE TEST PASSED (no crashes, process alive)"
