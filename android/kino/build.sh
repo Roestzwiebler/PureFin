@@ -23,6 +23,7 @@ python3 -I "$HERE/extract_runtime.py" "$REPO" "$DEPS/mpv.apk" "$KINO_JNILIBS" >/
 for f in "$REPO"/native/*.js "$ANDROID_DIR"/app/src/main/assets/*.js; do
   node --check "$f" || { echo "JS syntax error: $f"; exit 1; }
 done
+node --test "$ANDROID_DIR"/tests/*.mjs >&2
 # 3. Build + unit tests directly in $ANDROID_DIR
 cd "$ANDROID_DIR"
 bash ./gradlew --no-daemon -q --init-script "$HERE/kino-init.gradle" --project-cache-dir "$KINO_BUILD_DIR/gradle-project" \

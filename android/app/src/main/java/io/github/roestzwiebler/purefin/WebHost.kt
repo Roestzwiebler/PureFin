@@ -23,6 +23,8 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
     private data class Selection(val target: String, val previousAddress: String, val previousMode: String, val history: String, var started: Boolean = false, var mainUrl: String = target)
     private var selection: Selection? = null
     private var selectionError = false
+    private var returning = false
+    private var returnOrigin = ASSET_ORIGIN
     init {
         require(WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) { tr(R.string.error_update_webview, "Please update Android System WebView and try again") }
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -54,6 +56,7 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
                 bridge.pageStarted(); activity.loading(true)
             }
             override fun onPageFinished(view: WebView,url: String) {
+                if(returning && !url.startsWith(ONBOARDING)) { returning = false; returnToChooser() }
                 selection?.let { pending ->
                     if(pending.started && url == view.url && runCatching { ServerAddress.origin(url.substringBefore('?').substringBefore('#')) == ServerAddress.origin(pending.target.substringBefore('?').substringBefore('#')) }.getOrDefault(false)) {
                         // Only a loaded server page becomes a remembered server.
@@ -65,7 +68,7 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
             }
             override fun onReceivedError(view: WebView,request: WebResourceRequest,error: android.webkit.WebResourceError) { if(request.isForMainFrame) {
                 DiagnosticsLog.app.record("error","WebView main document load failed code=${error.errorCode}")
-                rollbackSelection(); activity.webError(tr(R.string.error_page_load_code, "The page could not be loaded (%1\$d), please check the connection", error.errorCode))
+                rollbackSelection(errorPage = true); activity.webError(tr(R.string.error_page_load_code, "The page could not be loaded (%1\$d), please check the connection", error.errorCode))
             } }
             override fun onReceivedHttpError(view: WebView,request: WebResourceRequest,response: WebResourceResponse) {
                 if(request.isForMainFrame) { rollbackSelection(); activity.webError(tr(R.string.error_page_load_http, "The page could not be loaded (HTTP %1\$d), please check the address", response.statusCode)) }
@@ -98,7 +101,7 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
     }
     private fun configure(origin: String) {
         if(configured == origin) return
-        script?.remove(); if(configured.isNotEmpty()) WebViewCompat.removeWebMessageListener(view,"tigerestNative")
+        script?.remove(); if(configured.isNotEmpty()) { bridge.listenerReplaced(); WebViewCompat.removeWebMessageListener(view,"tigerestNative") }
         val allowed = setOf(ASSET_ORIGIN,origin)
         WebViewCompat.addWebMessageListener(view,"tigerestNative",allowed) { _,message,source,isMain,reply ->
             val page = source.toString().trimEnd('/')
@@ -123,7 +126,7 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
         configured = origin
     }
     private fun asset(path: String) = activity.assets.open(path).bufferedReader().use { it.readText() }
-    fun open(url: String) { val origin = if(url.startsWith(ASSET_ORIGIN)) ASSET_ORIGIN else ServerAddress.origin(url.substringBefore('?').substringBefore('#')); configure(origin); view.loadUrl(url) }
+    fun open(url: String) { returning = false; val origin = if(url.startsWith(ASSET_ORIGIN)) ASSET_ORIGIN else ServerAddress.origin(url.substringBefore('?').substringBefore('#')); configure(origin); view.loadUrl(url) }
     private fun moveDedicatedAddress(): Boolean {
         val moved = ServerAddress.movedDedicated(settings.string("main","userWebClient"),settings.string("main","serverConnectionMode")) ?: return false
         settings.set("main","userWebClient",moved)
@@ -136,26 +139,33 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
         val origin = ServerAddress.origin(server)
         require(origin == ServerAddress.origin(target))
         if(history.isNotEmpty()) SettingsPolicy.validate("main","knownServers",history,"")
-        selection = Selection(target,settings.string("main","userWebClient"),settings.string("main","serverConnectionMode"),history)
+        returning = false
+        val chosen = Selection(target,settings.string("main","userWebClient"),settings.string("main","serverConnectionMode"),history)
+        selection = chosen
         settings.set("main","userWebClient",server); settings.set("main","serverConnectionMode",mode)
-        configure(origin); view.loadUrl(target)
+        // The dispatcher posts the chooser's answer right after this. It goes first: once the listener is replaced nothing reaches the chooser.
+        view.post { view.post { if(selection === chosen) { configure(origin); view.loadUrl(target) } } }
         return true
     }
-    fun rollbackSelection(failed: Boolean = true): Boolean {
+    /** [errorPage]: the WebView is about to put its own error page up, so the way back starts once that is there. */
+    fun rollbackSelection(failed: Boolean = true,errorPage: Boolean = false): Boolean {
         val pending = selection ?: return false
         selection = null
         selectionError = failed
         settings.set("main","userWebClient",pending.previousAddress); settings.set("main","serverConnectionMode",pending.previousMode)
-        configure(if(pending.previousAddress.isBlank()) ASSET_ORIGIN else ServerAddress.origin(pending.previousAddress))
-        view.stopLoading()
+        returnOrigin = if(pending.previousAddress.isBlank()) ASSET_ORIGIN else ServerAddress.origin(pending.previousAddress)
+        returning = errorPage
+        // Not from within the WebView's own callback: stopping the load there crashes it.
+        if(!errorPage) view.post { view.stopLoading(); returnToChooser() }
+        return true
+    }
+    private fun returnToChooser() {
+        configure(returnOrigin)
         val history = view.copyBackForwardList()
         val chooser = (history.currentIndex downTo 0).firstOrNull { history.getItemAtIndex(it).url.startsWith(ONBOARDING) }
-        view.post {
-            if(chooser != null && chooser < history.currentIndex) view.goBackOrForward(chooser - history.currentIndex)
-            else if(chooser == history.currentIndex) view.reload()
-            else view.loadUrl("$ONBOARDING?choose=1")
-        }
-        return true
+        if(chooser != null && chooser < history.currentIndex) view.goBackOrForward(chooser - history.currentIndex)
+        else if(chooser == history.currentIndex) view.reload()
+        else view.loadUrl("$ONBOARDING?choose=1")
     }
     fun takeServerSelectionError(): Boolean = selectionError.also { selectionError = false }
     fun restore(state: android.os.Bundle) {
