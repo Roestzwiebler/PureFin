@@ -40,4 +40,7 @@ PureFin is licensed under the **GNU General Public License v2.0** (see [LICENSE]
 
 - Based on [Tigerest/Tigerest-Theater](https://github.com/Tigerest/Tigerest-Theater) (GPL-2.0)
 - Includes code from [jellyfin/jellyfin-desktop](https://github.com/jellyfin/jellyfin-desktop) (GPL-2.0)
-- Powered by [mpv](https://mpv.io/) / [mpv-android](https://github.com/mpv-android/mpv-android)
+- Powered by [mpv](https://mpv.io/), [mpv-android](https://github.com/mpv-android/mpv-android) and [FFmpeg](https://ffmpeg.org/)
+- Built with [Kotlin](https://kotlinlang.org/), [AndroidX](https://github.com/androidx/androidx) and [OkHttp](https://github.com/square/okhttp) (Apache-2.0)
+- Player icons from Google's [Material Icons](https://github.com/google/material-design-icons) (Apache-2.0)
+- Uses libass, libplacebo, dav1d and other libraries. All license texts are in the [licenses folder](android/app/src/main/assets/licenses).
