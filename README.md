@@ -36,7 +36,8 @@
 
 ## License & Credits
 
-PureFin is licensed under the **GNU General Public License v2.0** (see [LICENSE](LICENSE)).
+PureFin is licensed under the **GNU General Public License v2.0** (see [LICENSE](LICENSE)). It is a modified version of Tigerest Theater, changed since December 2026; see the [commit history](https://github.com/Roestzwiebler/PureFin/commits/main) for details.
 
 - Based on [Tigerest/Tigerest-Theater](https://github.com/Tigerest/Tigerest-Theater) (GPL-2.0)
+- Includes code from [jellyfin/jellyfin-desktop](https://github.com/jellyfin/jellyfin-desktop) (GPL-2.0)
 - Powered by [mpv](https://mpv.io/) / [mpv-android](https://github.com/mpv-android/mpv-android)
