@@ -17,17 +17,18 @@ distribution subject to GPLv3 or later. Full license texts accompany this notice
 
 The upstream build recipe and dependency versions are in:
 https://github.com/mpv-android/mpv-android/tree/2026-09-17/buildscripts
-FFmpeg recipe pins n9.0. Some upstream static dependencies use floating Git
-revisions; the release recipe alone does not prove byte-identical rebuilding of
-the prebuilt runtime. Packaging of the pinned binaries is reproducible; a fresh
-native rebuild must separately record all resolved revisions.
+The FFmpeg libraries were built from commit 094a2f8a2a5e7fa64736e067de224ce28fdf5979:
+https://github.com/FFmpeg/FFmpeg/tree/094a2f8a2a5e7fa64736e067de224ce28fdf5979
+The exact versions of all other native dependencies are listed in the release notes:
+https://github.com/mpv-android/mpv-android/releases/tag/2026-09-17
+The native libraries were not rebuilt for PureFin.
 
 Additional native components: dav1d, libass, libplacebo, FreeType, fontconfig,
 FriBidi, HarfBuzz, libunibreak, libxml2, Lua, mbedTLS, curl and Android NDK libc++.
 Their notices are included in this directory. The Android/Kotlin/OkHttp portions
 also retain their Apache 2.0 notices. See provenance.json for source URLs and
 checksums of the fetched license texts. Upstream source files retain their
-individual copyright/license headers; these notices do not replace them.
+individual copyright/license headers. These notices do not replace them.
 
 The complete source code, including the native libraries, is attached to every
 PureFin release as android-Sources.zip.
