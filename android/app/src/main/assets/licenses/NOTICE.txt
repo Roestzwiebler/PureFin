@@ -1,3 +1,8 @@
+PureFin is a modified version of Tigerest Theater (GPL-2.0) and includes code
+from Jellyfin Desktop (GPL-2.0).
+https://github.com/Tigerest/Tigerest-Theater
+https://github.com/jellyfin/jellyfin-desktop
+
 PureFin Android embeds unmodified native libraries extracted from the
 official mpv-android 2026-09-17 release APK. Their individual SHA-256 hashes and
 ABI/ELF alignment are recorded in android/native-runtime.lock.json.
@@ -24,6 +29,6 @@ also retain their Apache 2.0 notices. See provenance.json for source URLs and
 checksums of the fetched license texts. Upstream source files retain their
 individual copyright/license headers; these notices do not replace them.
 
-This local deliverable contains the client source in its Git branch and a pinned
-upstream source/build reference. Public redistribution should accompany the
-complete corresponding native source and resolved dependency revisions.
+The complete source code, including the native libraries, is attached to every
+PureFin release as android-Sources.zip.
+https://github.com/Roestzwiebler/PureFin/releases

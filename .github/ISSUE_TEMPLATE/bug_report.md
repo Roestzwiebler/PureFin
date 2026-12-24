@@ -7,17 +7,9 @@ assignees: ''
 
 ---
 
-Four considerations:
- - Please do not open bug reports to ask questions. Use the Discussions feature instead.
- - Please make sure the issue only pertains to Jellyfin Desktop. If it also occurs in the web client, send the issue to jellyfin-web instead.
- - Please make sure that your issue is not being caused by errors in custom CSS or note that you are using custom CSS.
-     - Notably, there have been instances of custom CSS breaking TV mode.
-     - You can disable custom CSS under Display in the user settings.
- - Please provide logs. You can drag the log file into the issue to attach it.
-     - Windows: `%LOCALAPPDATA%\Jellyfin Desktop\logs`
-     - Linux: `~/.local/share/jellyfin-desktop/logs/`
-     - Linux (Flatpak): `~/.var/app/org.jellyfin.JellyfinDesktop/data/jellyfin-desktop/logs/`
-     - macOS: `~/Library/Logs/Jellyfin Desktop/`
+Before you report:
+ - Please check whether the problem also occurs in your browser. If it does, report it to jellyfin-web instead.
+ - If you use custom CSS, please test once without it.
 
 **Describe the bug**
 A clear and concise description of what the bug is.
@@ -35,10 +27,11 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Version [e.g. 22]
- - Installation Method [e.g. windows installer]
+**Device (please complete the following information):**
+ - Device: [e.g. Pixel 10 Pro]
+ - Android version: [e.g. 16]
+ - PureFin version: [e.g. 3.3.7-pf1]
+ - Jellyfin server version: [e.g. 12.4.0]
 
 **Additional context**
 Add any other context about the problem here.
