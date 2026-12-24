@@ -16,9 +16,9 @@
 
 ## Features
 
-- **Full Jellyfin Web Interface**: Browse and use your Jellyfin server exactly as on the web — keeping your server's own Custom CSS, themes, plugins (such as Jellyfin Enhanced), search integrations, and SyncPlay intact.
+- **Full Jellyfin Web Interface**: Browse and use your Jellyfin server exactly as on the web, keeping your server's own Custom CSS, themes, plugins (such as Jellyfin Enhanced), search integrations, and SyncPlay intact.
 - **Native `libmpv` Video Player**: Smooth direct play for virtually any video and audio format (H.264, HEVC, AV1, 10-bit, HDR, FLAC) with hardware decoding via Android MediaCodec.
-- **Proper ASS/SSA Subtitle Rendering**: Full `libass` support with embedded fonts, signs, and styling rendered directly on video — no ugly boxes, no broken layouts, and no server-side subtitle burn-in.
+- **Proper ASS/SSA Subtitle Rendering**: Full `libass` support with embedded fonts, signs, and styling rendered directly on video. No ugly boxes, no broken layouts, and no server-side subtitle burn-in.
 - **Convenient Playback Controls**:
   - **Intro & Credits Skip** via Jellyfin Media Segments
   - **Picture-in-Picture** (manual toggle & automatic when leaving the app)
@@ -26,7 +26,7 @@
   - **On-Screen Playback Stats** and flexible audio/subtitle track selection
 - **Customizable Look**: Uses your server's own theme by default, with an optional built-in glass theme and 12 accent color presets for the native player and settings UI.
 - **English & German**: Automatically follows Android's system or per-app language setting.
-- **Private by Design**: Connects to your own Jellyfin server — no accounts, no telemetry, no tracking (only queries GitHub Releases when checking for app updates).
+- **Private by Design**: Connects to your own Jellyfin server. No accounts, no telemetry, no tracking (only queries GitHub Releases when checking for app updates).
 
 ## Installation
 
