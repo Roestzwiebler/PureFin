@@ -2,9 +2,9 @@
 (function (global) {
     'use strict';
     const REPO = 'Roestzwiebler/PureFin';
-    const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
+    const API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
     const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
-    const CACHE_KEY = 'purefin_update_cache_v1';
+    const CACHE_KEY = 'purefin_update_cache_v2';
     const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
     let dialog = null, style = null;
@@ -29,6 +29,12 @@
             if (a[i] !== b[i]) return a[i] > b[i];
         }
         return false;
+    }
+
+    // Published versions, newest first.
+    function sortReleases(list) {
+        return (Array.isArray(list) ? list : []).filter(release => release?.tag_name && !release.draft && !release.prerelease)
+            .sort((a, b) => isNewerVersion(a.tag_name, b.tag_name) ? -1 : isNewerVersion(b.tag_name, a.tag_name) ? 1 : 0);
     }
 
     function syncBadge() {
@@ -59,13 +65,16 @@
         }
         const resp = await fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const data = await resp.json();
-        const tag = String(data.tag_name || '').trim();
+        const releases = sortReleases(await resp.json());
+        const data = releases[0];
+        if (!data) throw new Error('No release');
+        const tag = String(data.tag_name).trim();
         const assets = Array.isArray(data.assets) ? data.assets : [];
         const apk = assets.find(a => /arm64-v8a.*\.apk$/i.test(a.name || '')) || assets.find(a => /\.apk$/i.test(a.name || ''));
         const info = {
             tag,
-            body: String(data.body || '').trim(),
+            // Newest first; the window shows those the installed version does not have yet.
+            releases: releases.map(release => ({ tag: String(release.tag_name).trim(), body: String(release.body || '').trim() })),
             downloadUrl: apk?.browser_download_url || data.html_url || RELEASES_URL,
             releaseUrl: data.html_url || RELEASES_URL,
             checkedAt: Date.now(),
@@ -86,11 +95,75 @@
           #kino-version-dialog h2 { margin:0 0 8px; font-size:21px; color:var(--tgs-accent, #38D9FF); }
           #kino-version-dialog p { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
           #kino-version-dialog .kino-update-status { margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(56,217,255,.08); border:1px solid rgba(56,217,255,.22); font-size:14px; }
-          #kino-version-dialog .kino-update-notes { margin-top:12px; padding:12px; max-height:38dvh; overflow:auto; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09); font-size:13.5px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; color:#d5dce6; }
+          #kino-version-dialog .kino-update-notes { margin-top:12px; padding:12px; max-height:50dvh; overflow:auto; border-radius:10px; background:linear-gradient(#1c1f26,#1c1f26) 0 100%/100% 34px no-repeat local,linear-gradient(transparent,rgba(0,0,0,.6)) 0 100%/100% 30px no-repeat scroll,#1c1f26; border:1px solid rgba(255,255,255,.09); font-size:13.5px; line-height:1.5; overflow-wrap:anywhere; color:#d5dce6; }
+          #kino-version-dialog .kino-update-notes > :first-child { margin-top:0; }
+          #kino-version-dialog .kino-update-notes > :last-child { margin-bottom:0; }
+          #kino-version-dialog .kino-update-notes h3 { margin:20px 0 8px; padding-top:14px; border-top:1px solid rgba(255,255,255,.12); font-size:16px; font-weight:700; color:#fff; }
+          #kino-version-dialog .kino-update-notes > h3:first-child { padding-top:0; border-top:0; }
+          #kino-version-dialog .kino-update-notes h4 { margin:12px 0 6px; font-size:14.5px; font-weight:650; color:var(--tgs-accent, #38D9FF); }
+          #kino-version-dialog .kino-update-notes ul { margin:0 0 8px; padding-left:18px; }
+          #kino-version-dialog .kino-update-notes li { margin:0 0 8px; }
+          #kino-version-dialog .kino-update-notes strong { color:#fff; font-weight:650; }
+          #kino-version-dialog .kino-update-notes a { color:var(--tgs-accent, #38D9FF); }
           #kino-version-dialog .kino-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
           #kino-version-dialog button { font:inherit; min-height:44px; padding:9px 16px; border-radius:9px; border:1px solid #48505d; background:#242a35; color:#ecedf2; cursor:pointer; }
           #kino-version-dialog button:first-child { background:var(--tgs-accent, #38D9FF); border-color:var(--tgs-accent, #38D9FF); color:#050D1D; font-weight:650; }`;
         document.head.appendChild(style);
+    }
+
+    // **bold**, `code` and [links](https://…) of one line. Everything stays text: no HTML is parsed.
+    function renderInline(parent, line) {
+        const pattern = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
+        let end = 0;
+        for (const match of line.matchAll(pattern)) {
+            if (match.index > end) parent.append(line.slice(end, match.index));
+            const node = document.createElement(match[1] ? 'strong' : match[2] ? 'code' : 'a');
+            node.textContent = match[1] || match[2] || match[3];
+            if (match[4]) {
+                node.href = match[4];
+                node.addEventListener('click', event => { event.preventDefault(); openExternal(match[4]); });
+            }
+            parent.append(node);
+            end = match.index + match[0].length;
+        }
+        if (end < line.length) parent.append(line.slice(end));
+    }
+
+    // The part of Markdown the release notes use: headings, lists and paragraphs.
+    function renderNotes(body, tag) {
+        const nodes = [];
+        let list = null, paragraph = null;
+        for (const raw of String(body || '').split(/\r?\n/)) {
+            const line = raw.trim();
+            const heading = line.match(/^#{1,6}\s+(.+)$/), item = line.match(/^[-*]\s+(.+)$/);
+            if (!item) list = null;
+            if (!line || heading || item) paragraph = null;
+            if (!line) continue;
+            if (heading) {
+                // The version is already named above the notes.
+                if (!nodes.length && tag && heading[1].toLowerCase().includes(tag.toLowerCase())) continue;
+                const node = document.createElement('h4'); renderInline(node, heading[1]); nodes.push(node);
+            } else if (item) {
+                if (!list) { list = document.createElement('ul'); nodes.push(list); }
+                const node = document.createElement('li'); renderInline(node, item[1]); list.append(node);
+            } else {
+                if (paragraph) paragraph.append(' ');
+                else { paragraph = document.createElement('p'); nodes.push(paragraph); }
+                renderInline(paragraph, line);
+            }
+        }
+        return nodes;
+    }
+
+    // The notes of every version since the installed one. A single one needs no title of its own.
+    function renderMissedNotes(releases, current) {
+        const missed = (releases || []).filter(release => release.body && isNewerVersion(release.tag, current));
+        return missed.flatMap(release => {
+            const nodes = renderNotes(release.body, release.tag);
+            if (missed.length < 2) return nodes;
+            const title = document.createElement('h3'); title.textContent = release.tag;
+            return [title, ...nodes];
+        });
     }
 
     function renderDialog(stateText, releaseInfo, checking) {
@@ -106,10 +179,11 @@
         status.className = 'kino-update-status';
         status.textContent = stateText;
 
-        const notes = (releaseInfo?.isNewer && releaseInfo.body) ? document.createElement('div') : null;
+        const missed = releaseInfo?.isNewer ? renderMissedNotes(releaseInfo.releases, version()) : [];
+        const notes = missed.length ? document.createElement('div') : null;
         if (notes) {
             notes.className = 'kino-update-notes';
-            notes.textContent = releaseInfo.body;
+            notes.append(...missed);
         }
 
         const actions = document.createElement('div'); actions.className = 'kino-actions';
@@ -164,6 +238,7 @@
     }
 
     global.purefinOpenVersionDialog = open;
+    global.purefinUpdateNotes = { renderNotes, renderMissedNotes, sortReleases };
 
     // Silent background check once on startup (throttled via localStorage) to update the gear badge.
     setTimeout(() => {
