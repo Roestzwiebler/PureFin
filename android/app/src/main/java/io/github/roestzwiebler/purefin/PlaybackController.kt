@@ -62,6 +62,7 @@ class PlaybackController(private val context: Context, private val settings: Set
     private var video = true
     private var durationMs = 0L
     private var metadata = JSONObject()
+    private var audioFilter = ""
     private var queued = JSONArray()
     private var currentId = ""
     private var subtitle: Any = -1
@@ -344,6 +345,7 @@ class PlaybackController(private val context: Context, private val settings: Set
                 val headers = metadata.optJSONObject("headers") ?: JSONObject()
                 val fields = headers.keys().asSequence().map { key -> require(key == "User-Agent" || key == "Referer") { tr(R.string.error_unsupported_media_header, "Unsupported media header") }; val value = headers.getString(key); require(!value.contains('\n') && !value.contains('\r')); "$key: $value" }.toList()
                 MPVLib.setPropertyString("http-header-fields",fields.joinToString(","))
+                applyAudioFilter()
                 // A video that starts with an external subtitle waits for it (FILE_LOADED), paused meanwhile.
                 val autoplay = options.optBoolean("autoplay",true)
                 if(video && PlaybackContract.externalSubtitle(subtitle) != null) hold = Hold(generation,autoplay)
@@ -370,6 +372,7 @@ class PlaybackController(private val context: Context, private val settings: Set
             "getPosition" -> return (positionSeconds()*1000).toLong()
             "getDuration" -> return durationMs
             "getSubtitleStreams" -> return metadata.optJSONObject("media")?.optJSONArray("subtitleStreams") ?: JSONArray()
+            "getAudioStreams" -> return metadata.optJSONObject("media")?.optJSONArray("audioStreams") ?: JSONArray()
             "setAudioStream" -> setTrack("aid",args.get(0))
             "setSubtitleStream" -> {
                 // Before its file is loaded, the item's selection is applied at FILE_LOADED.
@@ -415,6 +418,11 @@ class PlaybackController(private val context: Context, private val settings: Set
         }
         return true
     }
+    private fun applyAudioFilter(force: Boolean = false) {
+        val transcode = metadata.optJSONObject("playbackInfo")?.optString("playMethod").equals("Transcode",true)
+        val filter = PlaybackContract.audioFilter(settings.bool("audio","normalize"),transcode)
+        if(force || filter != audioFilter) { audioFilter = filter; MPVLib.setPropertyString("af",filter) }
+    }
     fun applySettings() {
         MPVLib.setPropertyString("hwdec",hardwareDecoding())
         MPVLib.setPropertyString("demuxer-max-bytes",(settings.number("video","cache")*1024*1024).toLong().toString())
@@ -425,7 +433,7 @@ class PlaybackController(private val context: Context, private val settings: Set
         MPVLib.setPropertyBoolean("cache-pause",settings.bool("mpv","cachePause")); applyDeband()
         MPVLib.setPropertyString("tone-mapping",settings.string("mpv","toneMapping"))
         MPVLib.setPropertyString("audio-channels",settings.string("audio","channels"))
-        MPVLib.setPropertyString("af",if(settings.bool("audio","normalize")) "lavfi=[dynaudnorm]" else "")
+        applyAudioFilter(true)
         MPVLib.setPropertyString("sub-ass-style-overrides",if(settings.bool("subtitles","ass_scale_border_and_shadow")) "ScaledBorderAndShadow=yes" else "ScaledBorderAndShadow=no")
         val mapping = mapOf("ass_style_override" to "sub-ass-override","color" to "sub-color","border_color" to "sub-border-color","border_size" to "sub-border-size","size" to "sub-font-size","font" to "sub-font")
         val defaults = mapOf("ass_style_override" to "yes","color" to "#FFFFFF","border_color" to "#000000","border_size" to "3","size" to "55")

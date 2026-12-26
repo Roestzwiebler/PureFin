@@ -34,6 +34,7 @@
   "offline.subtitleTitle": "{name} · Untertitel {subtitle}",
   "player.askTranscode": "Noch einmal versuchen und auf dem Server transkodieren?",
   "player.audioOutputFailed": "Der Player konnte die Tonausgabe nicht öffnen",
+  "player.audioTrack": "Tonspur",
   "player.cannotOpen": "Der Player kann dieses Video nicht öffnen",
   "player.connectFailed": "Der Player kann sich nicht mit dem Server verbinden.",
   "player.connectTimeout": "Der Player erreicht den Server nicht, keine Antwort nach {seconds} Sekunden.",

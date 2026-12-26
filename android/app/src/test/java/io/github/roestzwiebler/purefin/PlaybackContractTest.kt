@@ -37,6 +37,12 @@ class PlaybackContractTest {
   assertFalse(PlaybackContract.isVideo("music")); assertFalse(PlaybackContract.isVideo("audio")); assertTrue(PlaybackContract.isVideo("video"))
   assertEquals("1",PlaybackContract.track("#1")); assertEquals("no",PlaybackContract.track("")); assertEquals("no",PlaybackContract.track("-1")); assertEquals("2",PlaybackContract.track("2"))
  }
+ @Test fun aTranscodedStreamNeedsLessSoundAheadForTheVolumeFilter() {
+  assertEquals("",PlaybackContract.audioFilter(false,true)); assertEquals("",PlaybackContract.audioFilter(false,false))
+  assertEquals("lavfi=[dynaudnorm]",PlaybackContract.audioFilter(true,false))
+  val (length,frames) = Regex("f=(\\d+):g=(\\d+)").find(PlaybackContract.audioFilter(true,true))!!.destructured
+  assertTrue("two segments of three seconds are enough",length.toInt()*frames.toInt() < 6000)
+ }
  @Test fun mpvBackgroundUsesAlphaBeforeRgb() {
   assertEquals("#00000000",PlaybackContract.subtitleBackground("#000000","00"))
   assertEquals("#80000000",PlaybackContract.subtitleBackground("#000000","80"))

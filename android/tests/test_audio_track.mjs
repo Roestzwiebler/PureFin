@@ -33,3 +33,12 @@ test('a transcoded stream has only the chosen track', () => {
     assert.equal(player.getAudioTrackNumber(streams, 2, 'Transcode'), 1);
     assert.equal(player.getAudioTrackNumber(streams, 2, 'DirectPlay'), 2);
 });
+test('a track chosen in the player goes through the website, which restarts a transcoded stream', () => {
+    const {player, chosen} = setup('Transcode'), asked = [];
+    const full = new (player.constructor)({dashboard: {default: {setBackdropTransparency() {}}}, playbackManager: {setAudioStreamIndex: (index, target) => asked.push([index, target])}});
+    full.onAudioStreamRequested('3');
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0][0], 3);
+    assert.equal(asked[0][1], full);
+    assert.deepEqual(chosen, []);
+});

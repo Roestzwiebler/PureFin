@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional tag name to publish/update a GitHub Release (e.g. v3.4.0-pf2)'
+        description: 'Optional tag name to publish/update a GitHub Release (e.g. v3.4.0-pf3)'
         required: false
         default: ''
 

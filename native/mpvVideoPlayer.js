@@ -358,6 +358,12 @@
                 this._completeNativeStop?.();
                 this.onError(error);
             };
+            // The website decides: it switches the track of the original file, or asks the
+            // server for a new stream when the current one carries only the old track.
+            this.onAudioStreamRequested = (index) => {
+                if (this.playbackManager?.setAudioStreamIndex) this.playbackManager.setAudioStreamIndex(Number(index), this);
+                else this.setAudioStreamIndex(Number(index));
+            };
             this.onSubtitleStreamRequested = (index) => this.setSubtitleStreamIndex(Number(index));
             this.onBuffering = (percent) => {
                 console.log(`[MPV Signal] buffering: ${percent}`);
@@ -916,6 +922,10 @@
                     }
                 }
                 if (window.api.system?.isAndroid) {
+                    streamdata.media.audioStreams = streams.filter(stream => stream.Type === 'Audio').map(stream => ({
+                        index: stream.Index,
+                        title: stream.DisplayTitle || stream.Title || stream.Language || purefinT('player.audioTrack')
+                    }));
                     streamdata.media.subtitleStreams = streams.filter(stream => stream.Type === 'Subtitle').map(stream => ({
                         index: stream.Index,
                         title: stream.DisplayTitle || stream.Title || stream.Language || purefinT('player.subtitles'),
@@ -1209,6 +1219,7 @@
             player.canceled.disconnect(this.onCanceled);
             player.stopped.disconnect(this.onStopped);
             player.subtitleStreamRequested?.disconnect(this.onSubtitleStreamRequested);
+            player.audioStreamRequested?.disconnect(this.onAudioStreamRequested);
             this._duration = undefined;
             player.updateDuration.disconnect(this.onDuration);
             player.error.disconnect(this.onNativeError);
@@ -1268,6 +1279,7 @@
                     player.canceled.connect(this.onCanceled);
                     player.stopped.connect(this.onStopped);
                     player.subtitleStreamRequested?.connect(this.onSubtitleStreamRequested);
+                    player.audioStreamRequested?.connect(this.onAudioStreamRequested);
                     player.updateDuration.connect(this.onDuration);
                     player.error.connect(this.onNativeError);
                     player.paused.connect(this.onPause);

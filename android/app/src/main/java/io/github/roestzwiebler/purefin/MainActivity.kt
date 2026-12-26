@@ -229,6 +229,7 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
     fun input(action: String) { bridge.emit("input","hostInput",JSONArray().put(JSONArray().put(action))) }
     fun selectPlaylistItem(id: String) { bridge.emit("input","playlistItemRequested",JSONArray().put(id)) }
     fun bitrate(value: Long) { bridge.emit("player","streamingBitrateRequested",JSONArray().put(value)) }
+    fun audio(index: Int) { bridge.emit("player","audioStreamRequested",JSONArray().put(index)) }
     fun subtitle(index: Int) { bridge.emit("player","subtitleStreamRequested",JSONArray().put(index)) }
     private fun bounds(value: Pane) = JSONObject().put("left",value.left).put("top",value.top).put("right",value.right).put("bottom",value.bottom)
     fun diagnostics(): JSONObject = JSONObject().put("platform","Android").put("version",android.os.Build.VERSION.RELEASE).put("sdk",android.os.Build.VERSION.SDK_INT).put("width",root.width).put("height",root.height).put("density",resources.displayMetrics.density).put("paused",model.player.state.paused).put("active",model.player.state.active).put("videoVisible",video.visibility == View.VISIBLE).put("controlsVisible",controls.controlsVisible()).put("refreshRate",display?.refreshRate ?: 60f)

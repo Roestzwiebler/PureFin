@@ -4,6 +4,10 @@ import org.json.JSONArray
 
 /** The shared Emby player uses music, #1 and an empty subtitle selection. */
 object PlaybackContract {
+    // dynaudnorm holds back f*g of sound before the first sample: 15.5 s by default. A
+    // transcoding server has to produce that first, after every start and seek, so there
+    // a shorter window (5.5 s) is used, with less gain to keep its sound close to the default.
+    fun audioFilter(normalize: Boolean,transcode: Boolean) = if(!normalize) "" else if(transcode) "lavfi=[dynaudnorm=f=500:g=11:m=3]" else "lavfi=[dynaudnorm]"
     fun isVideo(type: String) = type.lowercase() !in setOf("audio","music")
     fun track(value: String): String {
         val normalized = value.removePrefix("#")

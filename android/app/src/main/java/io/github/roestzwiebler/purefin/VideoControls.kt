@@ -358,6 +358,15 @@ class VideoControls(private val activity: MainActivity,private val player: Playb
     }
     fun setTitle(value: String) { title.text = value }
     private fun tracks(type: String) {
+        if(type == "audio") {
+            // The website's list: a transcoded stream itself carries only the chosen track.
+            val streams = player.dispatch("getAudioStreams",JSONArray()) as JSONArray
+            if(streams.length() > 0) {
+                val labels = (0 until streams.length()).map { streams.getJSONObject(it).optString("title",tr(R.string.player_audio_track, "Audio track")) }.toTypedArray()
+                AlertDialog.Builder(activity).setTitle(tr(R.string.player_audio_track, "Audio track")).setItems(labels) { _,index -> activity.audio(streams.getJSONObject(index).getInt("index")) }.open()
+                return
+            }
+        }
         if(type == "sub") {
             val streams = player.dispatch("getSubtitleStreams",JSONArray()) as JSONArray
             if(streams.length() > 0) {
