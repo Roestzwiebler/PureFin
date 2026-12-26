@@ -30,7 +30,7 @@ If applicable, add screenshots to help explain your problem.
 **Device (please complete the following information):**
  - Device: [e.g. Pixel 10 Pro]
  - Android version: [e.g. 16]
- - PureFin version: [e.g. 3.3.7-pf1]
+ - PureFin version: [e.g. 3.4.0-pf1]
  - Jellyfin server version: [e.g. 12.4.0]
 
 **Additional context**
