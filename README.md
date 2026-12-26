@@ -25,6 +25,7 @@
   - **Gesture & Orientation Support** with automatic landscape playback
   - **On-Screen Playback Stats** and flexible audio/subtitle track selection
 - **Customizable Look**: Uses your server's own theme by default, with an optional built-in glass theme and 12 accent color presets for the native player and settings UI.
+- **Built-in Update Check**: Looks for a new version when the app starts and marks the settings button when there is one. **Version & updates** shows what changed in every version you missed and downloads the new APK.
 - **English & German**: Automatically follows Android's system or per-app language setting.
 - **Private by Design**: Connects to your own Jellyfin server. No accounts, no telemetry, no tracking (only queries GitHub Releases when checking for app updates).
 
@@ -33,6 +34,8 @@
 1. Download the latest `PureFin-*-arm64-v8a-*.apk` from [**Releases**](https://github.com/Roestzwiebler/PureFin/releases/latest).
 2. Install the APK on your Android device (**Android 12+** required).
 3. Open PureFin and enter your Jellyfin server URL.
+
+To update, open **Version & updates** in the settings menu, download the new APK and install it over the old version.
 
 ## License & Credits
 
