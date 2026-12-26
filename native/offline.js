@@ -120,6 +120,9 @@
         HTMLAnchorElement.prototype.dispatchEvent = hookedAnchorDispatch;
     }
 
+    // As the download manager calls them.
+    const STATES = {queued: 'offline.stateQueued', downloading: 'offline.stateDownloading', paused: 'offline.statePaused', completed: 'offline.stateCompleted', error: 'offline.stateError', missing: 'offline.stateMissing'};
+
     function formatBytes(value) {
         const bytes = Number(value || 0);
         if (bytes < 1024) return `${bytes} B`;
@@ -162,21 +165,35 @@
     async function openOfflineLibrary() {
         if (window.tigerestIPadApi) return window.tigerestIPadApi.system.openOfflineLibrary();
         await window.apiPromise;
+        const motion = window.TigerestMotion;
         document.getElementById('tigerestOfflineLibrary')?.remove();
 
         const overlay = document.createElement('div');
         overlay.id = 'tigerestOfflineLibrary';
         Object.assign(overlay.style, {
-            position: 'fixed', inset: '0', zIndex: '999999', overflow: 'auto',
-            background: 'rgba(10,10,12,.97)', color: '#eee', padding: 'min(5vw,48px)',
+            position: 'fixed', inset: '0', zIndex: '999999', overflow: 'auto', outline: 'none',
+            background: 'var(--tgs-backdrop, none), var(--tgs-bg, #10131A)', color: '#eee', padding: 'min(5vw,48px)',
             fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'
         });
+        for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', purefinT('offline.offlineMedia')]]) overlay.setAttribute(name, value);
+        overlay.tabIndex = -1;
+        const opener = document.activeElement;
         const close = () => {
-            overlay.remove();
+            if (motion) motion.close(overlay, undefined, {whole: true}); else overlay.remove();
+            if (opener?.isConnected) opener.focus({preventScroll: true});
             if (window.__tigerestOfflineRender === render) {
                 window.__tigerestOfflineRender = null;
             }
         };
+
+        // The page below hears none of the keys: Escape is Back to it.
+        overlay.addEventListener('keydown', event => {
+            event.stopPropagation();
+            if (event.key === 'Escape') { event.preventDefault(); close(); }
+            if (event.key !== 'Tab') return;
+            const buttons = overlay.querySelectorAll('button'), first = buttons[0], last = buttons[buttons.length - 1], at = document.activeElement;
+            if (event.shiftKey ? at === first || at === overlay : at === last) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); }
+        });
 
         const heading = document.createElement('h1');
         heading.textContent = purefinT('offline.offlineMedia');
@@ -189,51 +206,85 @@
         overlay.appendChild(list);
         overlay.appendChild(createButton(purefinT('common.close'), close));
         document.body.appendChild(overlay);
+        overlay.focus({preventScroll: true});
+        motion?.open(overlay, {whole: true});
 
-        const render = async supplied => {
-            const items = supplied || await callSystem('downloads');
-            list.replaceChildren();
-            if (!items.length) {
-                const empty = document.createElement('p');
-                empty.textContent = purefinT('offline.noOfflineMediaYetUse');
-                list.appendChild(empty);
-                return;
-            }
+        // The keys are heard while the focus is in here: it does not fall to the
+        // page below with the button or the row it stood on.
+        const keepFocus = (part, change, next) => {
+            const held = document.activeElement, inside = part.contains(held);
+            change();
+            if (inside && document.activeElement !== held) (held.isConnected ? held : next?.() || overlay).focus({preventScroll: true});
+        };
 
-            for (const item of items) {
-                const row = document.createElement('section');
-                Object.assign(row.style, {
-                    margin: '1em 0', padding: '1em', borderRadius: '10px', background: '#202126'
-                });
-                const title = document.createElement('h3');
-                title.textContent = item.title || item.fileName;
-                title.style.margin = '0 0 .5em';
-                row.appendChild(title);
-
-                const progress = document.createElement('div');
-                const total = Number(item.total || -1);
-                const received = Number(item.received || 0);
-                progress.textContent = `${item.status} · ${formatBytes(received)}` +
-                    (total > 0 ? ` / ${formatBytes(total)}` : '') +
-                    (item.error ? ` · ${item.error}` : '');
-                row.appendChild(progress);
-
-                const controls = document.createElement('div');
-                controls.style.marginTop = '.6em';
+        // A row stays while its download goes on; only the text, the bar and,
+        // when the state changes, the buttons are new.
+        const rows = new Map();
+        const buildRow = () => {
+            const row = document.createElement('section'), title = document.createElement('h3'), progress = document.createElement('div'),
+                bar = document.createElement('div'), done = document.createElement('div'), controls = document.createElement('div');
+            Object.assign(row.style, {
+                margin: '1em 0', padding: '1em', borderRadius: '14px', background: 'var(--tgs-glass, #202126)'
+            });
+            title.style.margin = '0 0 .5em';
+            Object.assign(bar.style, {height: '4px', margin: '.6em 0 0', borderRadius: '2px', background: '#ffffff1f', overflow: 'hidden'});
+            Object.assign(done.style, {height: '100%', background: 'var(--tgs-accent, #38D9FF)', transformOrigin: '0 50%', transform: 'scaleX(0)'});
+            controls.style.marginTop = '.6em';
+            bar.appendChild(done);
+            for (const part of [title, progress, bar, controls]) row.appendChild(part);
+            return {row, title, progress, bar, done, controls, state: null};
+        };
+        const fillRow = ({title, progress, bar, done, controls}, item, changed) => {
+            title.textContent = item.title || item.fileName;
+            const total = Number(item.total || -1);
+            const received = Number(item.received || 0);
+            progress.textContent = `${STATES[item.status] ? purefinT(STATES[item.status]) : item.status} · ${formatBytes(received)}` +
+                (total > 0 ? ` / ${formatBytes(total)}` : '') +
+                (item.error ? ` · ${item.error}` : '');
+            bar.style.display = total > 0 && item.status !== 'completed' ? '' : 'none';
+            done.style.transition = motion && !motion.still() ? 'transform .25s linear' : '';
+            done.style.transform = `scaleX(${total > 0 ? Math.min(1, received / total) : 0})`;
+            if (changed) keepFocus(controls, () => {
+                controls.replaceChildren();
                 if (item.status === 'completed' && SUBTITLE_FILE.test(item.fileName || '')) {
                     if (window.api.system.revealDownload)
                         controls.appendChild(createButton(purefinT('offline.openFolder'), () => window.api.system.revealDownload(item.id)));
                 } else if (item.status === 'completed') {
                     controls.appendChild(createButton(purefinT('offline.play'), () => playOffline(item.id, close)));
                 } else if (item.status === 'downloading') {
-                    controls.appendChild(createButton('Pause', () => window.api.system.pauseDownload(item.id)));
+                    controls.appendChild(createButton(purefinT('offline.pause'), () => window.api.system.pauseDownload(item.id)));
                 } else if (item.status === 'paused') {
                     controls.appendChild(createButton(purefinT('offline.resume'), () => window.api.system.resumeDownload(item.id)));
                 }
                 controls.appendChild(createButton(purefinT('offline.delete'), () => window.api.system.removeDownload(item.id), true));
-                row.appendChild(controls);
-                list.appendChild(row);
+            }, () => controls.firstChild);
+        };
+        let shown = null;
+        const render = async supplied => {
+            const items = supplied || await callSystem('downloads');
+            const order = JSON.stringify(items.map(item => item.id)), first = shown === null;
+            for (const item of items) {
+                if (!rows.has(item.id)) rows.set(item.id, buildRow());
+                const entry = rows.get(item.id), state = JSON.stringify([item.status, item.fileName]);
+                fillRow(entry, item, state !== entry.state);
+                entry.state = state;
             }
+            if (order === shown) return;
+            shown = order;
+            const ids = new Set(items.map(item => item.id));
+            for (const id of [...rows.keys()]) if (!ids.has(id)) rows.delete(id);
+            const place = () => keepFocus(list, () => {
+                list.replaceChildren();
+                if (!items.length) {
+                    const empty = document.createElement('p');
+                    empty.textContent = purefinT('offline.noOfflineMediaYetUse');
+                    list.appendChild(empty);
+                }
+                for (const item of items) list.appendChild(rows.get(item.id).row);
+            });
+            if (first || !motion) { place(); motion?.arrive(list.children); return; }
+            const names = new Map(items.map(item => [rows.get(item.id).row, item.id]));
+            motion.flow(list, row => names.get(row), place);
         };
 
         window.__tigerestOfflineRender = render;

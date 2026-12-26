@@ -136,4 +136,5 @@
     <string name="stats_playback_mode">Playback %1$s%2$s</string>
     <string name="stats_reason">Reason: %1$s</string>
     <string name="stats_tone_mapping">%1$s/%2$s · Tone mapping %3$s</string>
+    <string name="video_cut_short">Ended early, about %1$d min are missing. Open it again to continue.</string>
 </resources>

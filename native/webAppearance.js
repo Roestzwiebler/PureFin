@@ -18,6 +18,10 @@ const TIGEREST_ARTWORK_SELECTOR = '.detailImageContainer, .cardImageContainer, .
 const TIGEREST_BACKDROP_ROOTS = +(/Chrome\/(\d+)\./.exec(globalThis.navigator?.userAgent || '')?.[1] || 0) >= 143;
 const TIGEREST_FLAT_GLASS = 'data-tigerest-flat-glass';
 const tigerestMotionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)') || {matches: false};
+// liveMotion.js decides for all scripts and writes it here: full, calm or off.
+const TIGEREST_MOTION_ATTRIBUTE = 'data-tigerest-motion';
+const tigerestStill = () => tigerestMotionPreference.matches
+    || document.documentElement?.getAttribute?.(TIGEREST_MOTION_ATTRIBUTE) === 'off';
 let tigerestAmbientImage = '';
 let tigerestAmbientPhase = 'b';
 const tigerestAmbientLayers = {a: 'none', b: 'none'};
@@ -97,6 +101,13 @@ function mountTigerestAppearanceStyles() {
             body.tigerest-appearance-ready :is(.scrollX-mini, .scrollY-mini):not(.hiddenScrollX, .hiddenScrollY) {
                 scrollbar-width: auto;
             }
+${/Mac/.test(globalThis.navigator?.platform || '') ? '' : `
+            /* Our own lists ask for a thin bar in their colour. The rule above takes
+               the colour away and leaves the grey bar of the system, with arrows.
+               A Mac has no such bar: its own fades away by itself. */
+            @media not all and (pointer: coarse) {
+                body.tigerest-appearance-ready :is(.tg-home-host, .tg-favorites, .tgs-nav, .tgs-content, .tw-rail, #tigerest-community-drawer .tc-drawer-body) { scrollbar-width: auto; }
+            }`}
 
             /* Touch screens keep their own overlay scrollbar: a styled bar is a
                9px lane, which narrowed Emby's scrolling item view on a phone and
@@ -293,6 +304,7 @@ function mountTigerestAppearanceStyles() {
                 border-radius: 999px;
                 background: var(--tgs-accent);
                 box-shadow: 0 0 14px rgb(var(--tgs-accent-rgb, 56 217 255) / .44);
+                animation: tigerestMark 260ms var(--tgs-ease) both;
             }
 
             .dialog,
@@ -584,63 +596,47 @@ function mountTigerestAppearanceStyles() {
 
             .tigerest-page-enter {
                 visibility: visible !important;
-                animation: tigerestPageEnter 620ms var(--tgs-ease) 80ms both !important;
-                transform-origin: 50% 42%;
-                will-change: opacity, filter, transform;
+                animation: tigerestPageEnter 360ms var(--tgs-ease) both !important;
+                will-change: opacity, transform;
             }
 
             .tigerest-page-pending {
                 visibility: hidden !important;
                 opacity: 0 !important;
-                filter: blur(12px);
-                clip-path: inset(7% 0 0 0 round 18px);
-            }
-
-            .tigerest-tab-enter-forward,
-            .tigerest-tab-enter-backward {
-                transform-origin: center;
-                will-change: opacity, filter, transform;
             }
 
             .tigerest-tab-enter-forward {
-                animation: tigerestTabEnterForward 520ms var(--tgs-ease) both !important;
+                animation: tigerestTabEnterForward 320ms var(--tgs-ease) both !important;
+                will-change: opacity, transform;
             }
 
             .tigerest-tab-enter-backward {
-                animation: tigerestTabEnterBackward 520ms var(--tgs-ease) both !important;
+                animation: tigerestTabEnterBackward 320ms var(--tgs-ease) both !important;
+                will-change: opacity, transform;
+            }
+
+            html[${TIGEREST_MOTION_ATTRIBUTE}="calm"] :is(.tigerest-page-enter, .tigerest-tab-enter-forward, .tigerest-tab-enter-backward) {
+                animation: tigerestFadeEnter 180ms ease-out both !important;
             }
 
             @keyframes tigerestPageEnter {
-                0% {
-                    opacity: .08;
-                    filter: blur(12px);
-                    clip-path: inset(7% 0 0 0 round 18px);
-                    transform: translate3d(0, 72px, 0);
-                }
-                72% {
-                    opacity: 1;
-                    filter: blur(0);
-                    clip-path: inset(0 0 0 0 round 0);
-                    transform: translate3d(0, -9px, 0);
-                }
-                100% {
-                    opacity: 1;
-                    filter: blur(0);
-                    clip-path: inset(0 0 0 0 round 0);
-                    transform: translate3d(0, 0, 0);
-                }
+                from { opacity: 0; transform: translate3d(0, 28px, 0); }
+                to { opacity: 1; transform: translate3d(0, 0, 0); }
             }
 
             @keyframes tigerestTabEnterForward {
-                0% { opacity: .06; filter: blur(11px); transform: translate3d(120px, 0, 0) scale(.94); }
-                72% { opacity: 1; filter: blur(0); transform: translate3d(-13px, 0, 0) scale(1.012); }
-                100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+                from { opacity: 0; transform: translate3d(48px, 0, 0); }
+                to { opacity: 1; transform: translate3d(0, 0, 0); }
             }
 
             @keyframes tigerestTabEnterBackward {
-                0% { opacity: .06; filter: blur(11px); transform: translate3d(-120px, 0, 0) scale(.94); }
-                72% { opacity: 1; filter: blur(0); transform: translate3d(13px, 0, 0) scale(1.012); }
-                100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+                from { opacity: 0; transform: translate3d(-48px, 0, 0); }
+                to { opacity: 1; transform: translate3d(0, 0, 0); }
+            }
+
+            @keyframes tigerestFadeEnter {
+                from { opacity: 0; }
+                to { opacity: 1; }
             }
 
             @keyframes tigerestBackdropEnter {
@@ -688,6 +684,54 @@ ${TIGEREST_BACKDROP_ROOTS ? `
                 }
             }
 
+            /* Over a native page (nativePages.js) there is nothing of this page behind a
+               window that a blur could take up: it stands on a ground of its own, in the
+               colours the native windows and menus have. */
+            html.tg-native-cover :is(.dialog, .promptDialog, .paperList) {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+                background: #1a1f29 !important;
+            }
+            html.tg-native-cover :is(.actionSheet, .toast) {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+                background: #20252f !important;
+            }
+            html.tg-native-cover :is(.formDialogHeader, .formDialogFooter) {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+                background: #1d222c !important;
+            }
+
+            /* Emby's own windows and menus open and close as the client's do (liveMotion.js).
+               Emby waits for the end of an animation whose name has changed, so each has one.
+               On a touch screen and in a small window they come up from the edge and are
+               pulled down again: that is left alone. */
+            @media (pointer: fine) and (min-width: 37em) and (min-height: 36em) {
+                .dialog-animated:not(.dialog-noanimation) { animation: tigerestDialogOpen 240ms cubic-bezier(.2, .8, .2, 1) both !important; }
+                .dialog-animated.dialog-close:not(.dialog-noanimation) { animation: tigerestDialogClose 140ms cubic-bezier(.4, 0, 1, 1) both !important; }
+                .dialog-animated.dialog-fullscreen:not(.dialog-noanimation) { animation: tigerestWindowOpen 220ms cubic-bezier(.2, .8, .2, 1) both !important; }
+                .dialog-animated.dialog-fullscreen.dialog-close:not(.dialog-noanimation) { animation: tigerestWindowClose 140ms cubic-bezier(.4, 0, 1, 1) both !important; }
+                .dialog-animated[class*="dialog-transformorigin-"]:not(.dialog-noanimation) { animation: tigerestMenuOpen 150ms cubic-bezier(.2, .8, .2, 1) both !important; }
+                .dialog-animated.dialog-close[class*="dialog-transformorigin-"]:not(.dialog-noanimation) { animation: tigerestFadeLeave 90ms ease-in both !important; }
+
+                html[${TIGEREST_MOTION_ATTRIBUTE}="calm"] .dialog-animated:not(.dialog-noanimation) { animation: tigerestFadeEnter 160ms ease-out both !important; }
+                html[${TIGEREST_MOTION_ATTRIBUTE}="calm"] .dialog-animated.dialog-close:not(.dialog-noanimation) { animation: tigerestFadeLeave 120ms ease-in both !important; }
+                html[${TIGEREST_MOTION_ATTRIBUTE}="off"] .dialog-animated:not(.dialog-noanimation) { animation: tigerestFadeEnter 60ms ease-out both !important; }
+                html[${TIGEREST_MOTION_ATTRIBUTE}="off"] .dialog-animated.dialog-close:not(.dialog-noanimation) { animation: tigerestFadeLeave 60ms ease-in both !important; }
+            }
+            /* A message of Emby's goes when its animations are over: it keeps the fades. */
+            html[${TIGEREST_MOTION_ATTRIBUTE}="calm"] output.toast { animation: toast-fade-in .2s ease, toast-fade-out .2s ease 3s !important; }
+            html[${TIGEREST_MOTION_ATTRIBUTE}="off"] output.toast { animation: toast-fade-in .06s ease, toast-fade-out .06s ease 3s !important; }
+
+            @keyframes tigerestDialogOpen { from { opacity: 0; translate: 0 14px; scale: .94; } }
+            @keyframes tigerestDialogClose { to { opacity: 0; scale: .97; } }
+            @keyframes tigerestWindowOpen { from { opacity: 0; scale: .985; } }
+            @keyframes tigerestWindowClose { to { opacity: 0; scale: .985; } }
+            @keyframes tigerestMenuOpen { from { opacity: 0; scale: .92; } }
+            @keyframes tigerestFadeLeave { to { opacity: 0; } }
+            @keyframes tigerestMark { from { opacity: 0; scale: .3 1; } }
+
             @media (prefers-reduced-motion: reduce) {
                 .emby-tab-button,
                 .cardBox,
@@ -715,6 +759,7 @@ ${TIGEREST_BACKDROP_ROOTS ? `
                 .tigerest-page-enter,
                 .tigerest-tab-enter-forward,
                 .tigerest-tab-enter-backward,
+                .emby-tab-button-active::after,
                 .backdropImage {
                     animation: none !important;
                     transform: none !important;
@@ -723,9 +768,25 @@ ${TIGEREST_BACKDROP_ROOTS ? `
                 .tigerest-page-pending {
                     visibility: visible !important;
                     opacity: 1 !important;
-                    filter: none !important;
-                    clip-path: none !important;
                 }
+            }
+
+            /* The same when the user has switched movement off in the client. */
+            html[${TIGEREST_MOTION_ATTRIBUTE}="off"] :is(.emby-tab-button, .cardBox, .cardImageContainer, .listItem, .mainDrawer .navDrawerListItem, .raised,
+                .button-submit, .fab, .paper-icon-button-light, .headerButton, .emby-input, .emby-textarea, .emby-select-withcolor, .selectArrowContainer) {
+                transition-duration: .01ms !important;
+            }
+
+            html[${TIGEREST_MOTION_ATTRIBUTE}="off"] .backgroundContainer::before,
+            html[${TIGEREST_MOTION_ATTRIBUTE}="off"] .backgroundContainer::after {
+                transform: none !important;
+                transition: none !important;
+            }
+
+            html:is([${TIGEREST_MOTION_ATTRIBUTE}="off"], [${TIGEREST_MOTION_ATTRIBUTE}="calm"]) .emby-tab-button-active::after { animation: none !important; }
+            html[${TIGEREST_MOTION_ATTRIBUTE}="off"] .backdropImage {
+                animation: none !important;
+                transform: none !important;
             }
         `;
     }
@@ -748,10 +809,16 @@ function tigerestSharedTransitionBusy() {
         || window.TigerestHomeTransitions?.busy;
 }
 
+// A native page lies over the web page (nativePages.js): nobody sees an entrance or
+// the artwork. Both follow when it goes. The class is what this world can see of it.
+function tigerestCovered() {
+    return document.documentElement?.classList.contains('tg-native-cover') === true;
+}
+
 function animateTigerestPage(page) {
     if (!page) return;
     page.classList.remove(TIGEREST_PAGE_PENDING_CLASS);
-    if (tigerestSharedTransitionBusy() || tigerestMotionPreference.matches
+    if (tigerestSharedTransitionBusy() || tigerestStill() || tigerestCovered()
         || Date.now() < tigerestSuppressPageAnimationUntil
         || page.classList.contains(TIGEREST_PAGE_ENTER_CLASS)
         || page.matches(TIGEREST_OWN_ENTRANCE_SELECTOR)) return;
@@ -766,15 +833,15 @@ function animateTigerestPage(page) {
         page.classList.remove(TIGEREST_PAGE_ENTER_CLASS);
     }
     function onAnimationEnd(event) {
-        if (event.target === page && event.animationName === 'tigerestPageEnter') cleanup();
+        if (event.target === page && ['tigerestPageEnter', 'tigerestFadeEnter'].includes(event.animationName)) cleanup();
     }
     page.addEventListener('animationend', onAnimationEnd);
-    cleanupTimer = setTimeout(cleanup, 820);
+    cleanupTimer = setTimeout(cleanup, 480);
 }
 
 function scheduleTigerestPageAnimation(page) {
     if (!page) return;
-    if (tigerestSharedTransitionBusy() || tigerestMotionPreference.matches
+    if (tigerestSharedTransitionBusy() || tigerestStill() || tigerestCovered()
         || Date.now() < tigerestSuppressPageAnimationUntil
         || page.classList.contains(TIGEREST_PAGE_ENTER_CLASS)
         || page.matches(TIGEREST_OWN_ENTRANCE_SELECTOR)) {
@@ -787,9 +854,9 @@ function scheduleTigerestPageAnimation(page) {
     if (pending) clearTimeout(pending);
     const timer = setTimeout(() => {
         tigerestPageAnimationTimers.delete(page);
-        if (!page.classList.contains('hide')) animateTigerestPage(page);
+        if (!page.matches('.hide, .page-hidden')) animateTigerestPage(page);
         else page.classList.remove(TIGEREST_PAGE_PENDING_CLASS);
-    }, 180);
+    }, 60);
     tigerestPageAnimationTimers.set(page, timer);
 }
 
@@ -870,7 +937,7 @@ function preloadTigerestAmbient(image, request, generation) {
 function pinnedTigerestAmbient(root) {
     const scope = root?.querySelectorAll ? root : document;
     const nodes = [...(root?.matches?.('[data-tigerest-ambient-art]') ? [root] : []), ...scope.querySelectorAll('[data-tigerest-ambient-art]')];
-    const pinned = nodes.find(node => node.isConnected && !node.closest('.hide, [hidden]'));
+    const pinned = nodes.find(node => node.isConnected && !node.closest('.hide, .page-hidden, [hidden]'));
     if (!pinned) return null;
     const source = pinned.getAttribute('data-tigerest-ambient-art');
     return source ? `url(${JSON.stringify(source)})` : 'none';
@@ -914,6 +981,7 @@ function updateTigerestAmbient(root, generation) {
 
 function scheduleTigerestAmbient(root) {
     const generation = ++tigerestAmbientGeneration;
+    if (tigerestCovered()) return;
     let attempts = 0;
     const tryUpdate = () => {
         if (generation !== tigerestAmbientGeneration) return;
@@ -926,11 +994,11 @@ function scheduleTigerestAmbient(root) {
 
 function currentTigerestPage() {
     return [...document.querySelectorAll(TIGEREST_PAGE_SELECTOR)]
-        .find(page => !page.classList.contains('hide')) || null;
+        .find(page => !page.matches('.hide, .page-hidden')) || null;
 }
 
 function animateTigerestTab(content, direction) {
-    if (tigerestMotionPreference.matches || !content) return;
+    if (tigerestStill() || !content) return;
 
     tigerestTabAnimationStates.get(content)?.cleanup();
     const className = direction > 0 ? 'tigerest-tab-enter-forward' : 'tigerest-tab-enter-backward';
@@ -953,10 +1021,10 @@ function animateTigerestTab(content, direction) {
         }
     }
     function onAnimationEnd(event) {
-        if (event.target === content && event.animationName === animationName) cleanup();
+        if (event.target === content && [animationName, 'tigerestFadeEnter'].includes(event.animationName)) cleanup();
     }
     content.addEventListener('animationend', onAnimationEnd);
-    cleanupTimer = setTimeout(cleanup, 720);
+    cleanupTimer = setTimeout(cleanup, 440);
     tigerestTabAnimationStates.set(content, {cleanup});
 }
 
@@ -985,7 +1053,7 @@ function handleTigerestTabClick(event) {
         }
         if (activeIndex !== targetIndex) return;
 
-        const page = originalPage && !originalPage.classList.contains('hide')
+        const page = originalPage && !originalPage.matches('.hide, .page-hidden')
             ? originalPage
             : currentTigerestPage();
         const contents = [...(page?.children || [])]
@@ -996,6 +1064,58 @@ function handleTigerestTabClick(event) {
         scheduleTigerestAmbient(content || page || document);
     };
     setTimeout(finishSwitch, 32);
+}
+
+// Emby and Jellyfin draw the list of a library again, all at once, when its order,
+// its filters or its view were chosen. What stands in the window then rises in a
+// short wave, as on the client's own pages. Watched only after such a choice.
+const TIGEREST_LIST_CHOICE = '.btnSort, .btnSortText, .btnFilter, .btnSelectView, .itemsViewSettingsContainer button';
+const TIGEREST_LIST_CARD = '.card, .listItem';
+// Scrolling puts cards into the list as well: whoever goes on by wheel, finger or key has chosen nothing.
+const TIGEREST_LIST_LEFT = ['wheel', 'pointerdown', 'keydown'];
+let tigerestChosenPage = null;
+let tigerestUnwatchList = null;
+
+function raiseTigerestList(list) {
+    if (tigerestStill()) return;
+    const calm = document.documentElement.getAttribute(TIGEREST_MOTION_ATTRIBUTE) === 'calm';
+    let raised = 0;
+    for (const card of list.querySelectorAll(TIGEREST_LIST_CARD)) {
+        const box = card.getBoundingClientRect();
+        if (box.top > window.innerHeight || raised >= 40) break;
+        if (!box.width || box.bottom < 0) continue;
+        card.animate([calm ? {opacity: 0} : {opacity: 0, translate: '0 12px'}, {}],
+            {duration: calm ? 160 : 300, delay: calm ? 0 : 24 * Math.min(raised, 11), easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards'});
+        raised++;
+    }
+}
+
+function watchTigerestList(page) {
+    tigerestUnwatchList?.();
+    const observer = new MutationObserver(records => {
+        const drawn = records.find(record => [...record.addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE
+            && (node.matches(TIGEREST_LIST_CARD) || node.querySelector(TIGEREST_LIST_CARD))));
+        const list = drawn?.target.closest('.itemsContainer');
+        if (!list) return;
+        stop();
+        raiseTigerestList(list);
+    });
+    const stop = tigerestUnwatchList = () => {
+        observer.disconnect();
+        clearTimeout(timer);
+        for (const type of TIGEREST_LIST_LEFT) document.removeEventListener(type, stop, true);
+        tigerestUnwatchList = null;
+    };
+    const timer = setTimeout(stop, 5000);
+    for (const type of TIGEREST_LIST_LEFT) document.addEventListener(type, stop, {capture: true, passive: true});
+    observer.observe(page, {childList: true, subtree: true});
+}
+
+function handleTigerestListClick(event) {
+    const target = event.target;
+    if (target?.closest?.(TIGEREST_LIST_CHOICE)) tigerestChosenPage = currentTigerestPage();
+    else if (!target?.closest?.('.dialogContainer')) tigerestChosenPage = null;
+    else if (tigerestChosenPage?.isConnected) watchTigerestList(tigerestChosenPage);
 }
 
 function observeTigerestPages() {
@@ -1013,14 +1133,21 @@ function observeTigerestPages() {
                 // this script in its own world, apart from the pages' scripts;
                 // the attribute is what both worlds see.
                 if (record.attributeName === 'data-tigerest-ambient-art') {
-                    if (!record.target.closest?.('.hide, [hidden]')) scheduleTigerestAmbient(record.target);
+                    if (!record.target.closest?.('.hide, .page-hidden, [hidden]')) scheduleTigerestAmbient(record.target);
                     continue;
                 }
                 if (record.target.matches?.('.backgroundContainer')) restoreTigerestAmbient(record.target);
+                if (record.target === document.documentElement) {
+                    if (/(^|\s)tg-native-cover(\s|$)/.test(record.oldValue || '') && !tigerestCovered()) {
+                        const page = currentTigerestPage();
+                        scheduleTigerestPageAnimation(page);
+                        scheduleTigerestAmbient(page || document);
+                    }
+                    continue;
+                }
                 if (!record.target.matches?.(TIGEREST_PAGE_SELECTOR)) continue;
-                const currentClasses = record.target.classList;
-                const wasHidden = /(^|\s)hide(\s|$)/.test(record.oldValue || '');
-                if (wasHidden && !currentClasses.contains('hide')) {
+                const wasHidden = /(^|\s)(hide|page-hidden)(\s|$)/.test(record.oldValue || '');
+                if (wasHidden && !record.target.matches('.hide, .page-hidden')) {
                     scheduleTigerestPageAnimation(record.target);
                     scheduleTigerestAmbient(record.target);
                 }
@@ -1032,12 +1159,12 @@ function observeTigerestPages() {
                 if (node.matches?.('.backgroundContainer')) restoreTigerestAmbient(node);
                 node.querySelectorAll?.('.backgroundContainer').forEach(restoreTigerestAmbient);
                 const page = node.matches?.(TIGEREST_PAGE_SELECTOR) ? node : null;
-                if (page && !page.classList.contains('hide')) {
+                if (page && !page.matches('.hide, .page-hidden')) {
                     scheduleTigerestPageAnimation(page);
                     scheduleTigerestAmbient(page);
                 }
                 for (const child of node.querySelectorAll?.(TIGEREST_PAGE_SELECTOR) || []) {
-                    if (!child.classList.contains('hide')) {
+                    if (!child.matches('.hide, .page-hidden')) {
                         scheduleTigerestPageAnimation(child);
                         scheduleTigerestAmbient(child);
                     }
@@ -1394,6 +1521,7 @@ function initializeTigerestAppearance() {
     scheduleTigerestAmbient(document);
 
     document.addEventListener('click', handleTigerestTabClick, true);
+    document.addEventListener('click', handleTigerestListClick, true);
 
     document.addEventListener('viewshow', event => {
         const page = event.target?.matches?.(TIGEREST_PAGE_SELECTOR) ? event.target : null;

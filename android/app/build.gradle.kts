@@ -1,6 +1,6 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 // MAJOR.MINOR.PATCH, plus a fourth number (1-99) for an Android-only fix such as 2.9.5.1.
-val appVersion = "3.3.7"
+val appVersion = "3.4.0"
 // PureFin: own revision per rebuild of the same upstream version (pf1, pf2 ...).
 val kinoRevision = 1
 val versionParts = appVersion.split('.').map(String::toInt)
@@ -35,7 +35,7 @@ android {
     lint { checkOnly += setOf("NewApi", "InlinedApi"); abortOnError = true }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-val kinoSharedFiles = listOf("serverKind.js","mpvVideoPlayer.js","mpvAudioPlayer.js","inputPlugin.js","sessionNavigationPlugin.js","jellyfinPlugin.js","connectivityHelper.js","serverHistory.js","nativeshell.js","offline.js","webAppearance.js","ambientBackdrop.js","find-webclient.html","find-webclient.css","find-webclient.js","logo.png")
+val kinoSharedFiles = listOf("serverKind.js","liveMotion.js","mpvVideoPlayer.js","mpvAudioPlayer.js","inputPlugin.js","sessionNavigationPlugin.js","jellyfinPlugin.js","connectivityHelper.js","serverHistory.js","nativeshell.js","offline.js","webAppearance.js","ambientBackdrop.js","find-webclient.html","find-webclient.css","find-webclient.js","logo.png")
 val sharedAssets = tasks.register<Copy>("syncSharedWebAssets") {
     // Remove stale files from previous builds.
     doFirst { delete(file("src/main/assets/shared")) }

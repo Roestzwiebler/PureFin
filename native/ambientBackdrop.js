@@ -109,6 +109,7 @@
         .${prepared}[data-tigerest-ambient-phase=b]>.${canvasClass}[data-tigerest-ambient=b]{opacity:.72;transform:scale(1.16)}
         html.tigerest-ambient-bare-a .${prepared}>.${canvasClass}[data-tigerest-ambient=a],html.tigerest-ambient-bare-b .${prepared}>.${canvasClass}[data-tigerest-ambient=b]{opacity:0}
         @media(prefers-reduced-motion:reduce){.${canvasClass}{transform:none!important;transition:none!important}}
+        html[data-tigerest-motion=off] .${canvasClass}{transform:none!important;transition:none!important}
     `;
     function release(background, state) {
         state.desired = null; state.fetch?.abort();
@@ -192,7 +193,8 @@
         return state.running || Promise.resolve();
     }
     function refresh() {
-        if (disposed) return Promise.resolve();
+        // Under a native page nobody sees it. Taking the class away is seen by the observer below.
+        if (disposed || document.documentElement?.classList.contains('tg-native-cover')) return Promise.resolve();
         for (const [background, state] of states) if (!background.isConnected) release(background, state);
         if (!style.isConnected && document.head) document.head.append(style);
         return Promise.all([...document.querySelectorAll('.backgroundContainer')].map(update));

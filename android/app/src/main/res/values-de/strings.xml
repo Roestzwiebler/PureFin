@@ -136,4 +136,5 @@
     <string name="stats_playback_mode">Wiedergabe %1$s%2$s</string>
     <string name="stats_reason">Grund: %1$s</string>
     <string name="stats_tone_mapping">%1$s/%2$s · Tone-Mapping %3$s</string>
+    <string name="video_cut_short">Zu früh zu Ende, es fehlen etwa %1$d Min. Zum Weiterschauen neu öffnen.</string>
 </resources>

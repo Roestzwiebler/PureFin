@@ -83,6 +83,14 @@ class PlaybackContractTest {
   assertEquals("Player ended: replaced by a new load at 0.0s of unknown",PlaybackContract.endRecord("replaced by a new load",0.0,null))
   assertEquals("Player ended: stop requested by web at unknown of unknown",PlaybackContract.endRecord("stop requested by web",Double.NaN,0.0))
  }
+ @Test fun aVideoCutShortSaysSo() {
+  assertEquals(10,PlaybackContract.cutShortMinutes(true,812.43,1420.0))
+  assertEquals(1,PlaybackContract.cutShortMinutes(true,1359.0,1420.0))
+  // The end itself, a header that promises a little too much, a live channel, a song, an unknown position.
+  for(quiet in listOf(PlaybackContract.cutShortMinutes(true,1419.9,1420.0),PlaybackContract.cutShortMinutes(true,1360.0,1420.0),PlaybackContract.cutShortMinutes(true,1430.0,1420.0),
+   PlaybackContract.cutShortMinutes(true,812.0,null),PlaybackContract.cutShortMinutes(true,812.0,0.0),PlaybackContract.cutShortMinutes(false,10.0,240.0),
+   PlaybackContract.cutShortMinutes(true,null,1420.0),PlaybackContract.cutShortMinutes(true,Double.NaN,1420.0))) assertNull(quiet)
+ }
  @Test fun playbackDiagnosticRecordsSurviveTheReportSanitizer() {
   // The report drops a whole record that looks private; these must arrive intact.
   for(record in listOf(PlaybackContract.endRecord("end-file without EOF; media load or network failure",3.5,1420.0),
