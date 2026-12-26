@@ -257,6 +257,11 @@
              * @type {any | undefined}
              */
             this._currentPlayOptions = undefined;
+
+            /**
+             * @type {string | undefined}
+             */
+            this._playMethod = undefined;
             /**
              * @type {any | undefined}
              */
@@ -829,6 +834,16 @@
             return null;
         }
 
+        /**
+         * The audio track to select in mpv. A transcoded stream carries only the chosen
+         * track, whatever its place in the original file, so there it is always the first.
+         * @private
+         */
+        getAudioTrackNumber(mediaStreams, jellyIndex, playMethod) {
+            if (playMethod === 'Transcode') return 1;
+            return this.getRelativeIndexByType(mediaStreams, jellyIndex, 'Audio');
+        }
+
         /** Resolve Emby's root-relative external subtitle URL for libmpv. */
         getExternalSubtitleUrl(deliveryUrl, stream) {
             // Jellyfin's DeliveryUrl starts after the server's Base URL, which
@@ -869,6 +884,7 @@
                 const streamdata = {type: 'video', headers: {'User-Agent': jmpInfo.userAgent}, metadata: options.item, media: {}};
                 const srcInfo = options.mediaSource || {};
                 const playMethod = options.playMethod || (srcInfo.TranscodingUrl && String(val || '').includes('master.m3u8') ? 'Transcode' : (srcInfo.SupportsDirectPlay ? 'DirectPlay' : 'DirectStream'));
+                this._playMethod = playMethod;
                 streamdata.playbackInfo = {
                     playMethod,
                     container: String(srcInfo.Container || '').split(',')[0].trim(),
@@ -909,7 +925,7 @@
 
                 // Handle audio
                 const audioRelIndex = this._audioTrackIndexToSetOnPlaying != null && this._audioTrackIndexToSetOnPlaying >= 0
-                    ? this.getRelativeIndexByType(streams, this._audioTrackIndexToSetOnPlaying, 'Audio')
+                    ? this.getAudioTrackNumber(streams, this._audioTrackIndexToSetOnPlaying, playMethod)
                     : 1;
 
                 // Handle subtitle - check for external first
@@ -1098,7 +1114,7 @@
             this._audioTrackIndexToSetOnPlaying = index;
 
             const streams = this._currentPlayOptions?.mediaSource?.MediaStreams || [];
-            const relIndex = index < 0 ? -1 : this.getRelativeIndexByType(streams, index, 'Audio');
+            const relIndex = index < 0 ? -1 : this.getAudioTrackNumber(streams, index, this._playMethod);
             console.log('[MPV] Mapped audio index:', index, '->', relIndex);
             window.api.player.setAudioStream(relIndex != null ? relIndex : -1);
         }
