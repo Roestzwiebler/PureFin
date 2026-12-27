@@ -2715,7 +2715,7 @@ function closeClientMenu(restoreFocus = true) {
 window.tigerestClientMenuBack = () => {
     if (window.TigerestTour?.back?.() === true) return true;
     if (clientSettingsBack) { clientSettingsBack(); return true; }
-    const dialogs = document.querySelectorAll('dialog.tg-home-dialog[open]');
+    const dialogs = document.querySelectorAll('dialog.tg-home-dialog[open], #kino-version-dialog[open], #tigerest-header-menu[open]');
     const top = dialogs[dialogs.length - 1];
     if (!top) {
         const list = [...document.querySelectorAll('.tg-bar-menu:not([hidden])')].find(menu => menu.getClientRects().length);

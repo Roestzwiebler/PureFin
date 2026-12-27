@@ -91,11 +91,13 @@
         style = document.createElement('style'); style.id = 'kino-version-style';
         style.textContent = `
           #kino-version-dialog { box-sizing:border-box; width:min(460px,calc(100% - 32px)); max-height:calc(100dvh - 48px); overflow:auto; padding:24px; border:1px solid #1B365D; border-radius:18px; background:#13161d; color:#eceef2; font:15px/1.6 system-ui,sans-serif; color-scheme:dark; }
+          #kino-version-dialog[open] { display:flex; flex-direction:column; }
+          #kino-version-dialog > * { flex:none; }
           #kino-version-dialog::backdrop { background:rgba(5,10,18,.84); backdrop-filter:blur(6px); }
           #kino-version-dialog h2 { margin:0 0 8px; font-size:21px; color:var(--tgs-accent, #38D9FF); }
           #kino-version-dialog p { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
           #kino-version-dialog .kino-update-status { margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(56,217,255,.08); border:1px solid rgba(56,217,255,.22); font-size:14px; }
-          #kino-version-dialog .kino-update-notes { margin-top:12px; padding:12px; max-height:50dvh; overflow:auto; border-radius:10px; background:linear-gradient(#1c1f26,#1c1f26) 0 100%/100% 34px no-repeat local,linear-gradient(transparent,rgba(0,0,0,.6)) 0 100%/100% 30px no-repeat scroll,#1c1f26; border:1px solid rgba(255,255,255,.09); font-size:13.5px; line-height:1.5; overflow-wrap:anywhere; color:#d5dce6; }
+          #kino-version-dialog .kino-update-notes { flex:0 1 auto; min-height:96px; box-sizing:border-box; margin-top:12px; padding:12px; max-height:50dvh; overflow:auto; border-radius:10px; background:linear-gradient(#1c1f26,#1c1f26) 0 100%/100% 34px no-repeat local,linear-gradient(transparent,rgba(0,0,0,.6)) 0 100%/100% 30px no-repeat scroll,#1c1f26; border:1px solid rgba(255,255,255,.09); font-size:13.5px; line-height:1.5; overflow-wrap:anywhere; color:#d5dce6; }
           #kino-version-dialog .kino-update-notes > :first-child { margin-top:0; }
           #kino-version-dialog .kino-update-notes > :last-child { margin-bottom:0; }
           #kino-version-dialog .kino-update-notes h3 { margin:20px 0 8px; padding-top:14px; border-top:1px solid rgba(255,255,255,.12); font-size:16px; font-weight:700; color:#fff; }
@@ -106,6 +108,7 @@
           #kino-version-dialog .kino-update-notes strong { color:#fff; font-weight:650; }
           #kino-version-dialog .kino-update-notes a { color:var(--tgs-accent, #38D9FF); }
           #kino-version-dialog .kino-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+          @media (max-height:480px) { #kino-version-dialog { max-height:calc(100dvh - 24px); padding:14px 20px; } #kino-version-dialog .kino-actions { margin-top:12px; } }
           #kino-version-dialog button { font:inherit; min-height:44px; padding:9px 16px; border-radius:9px; border:1px solid #48505d; background:#242a35; color:#ecedf2; cursor:pointer; }
           #kino-version-dialog button:first-child { background:var(--tgs-accent, #38D9FF); border-color:var(--tgs-accent, #38D9FF); color:#050D1D; font-weight:650; }`;
         document.head.appendChild(style);
