@@ -1,5 +1,6 @@
 package io.github.roestzwiebler.purefin
 
+import kotlin.math.abs
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.PictureInPictureUiState
@@ -79,6 +80,22 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
     private var rotationScreen: PlaybackContract.Size? = null
     private var screenSettling = false
     private val screenSettled = Runnable { screenSettling = false; syncSystemRotation() }
+    private var webDensity = 0f
+    private var remeasures = 0
+    // WebView takes over a new display density a moment later, but keeps the page width it worked out with the
+    // old one until its own size changes. One pixel less does that; the layout pass then restores the full size.
+    private val remeasureWeb = object: Runnable { override fun run() {
+        if(!::webHost.isInitialized || isDestroyed) return
+        if(small) { webDensity = 0f; return } // Measured again on the way back to the full screen.
+        val web = webHost.view
+        web.evaluateJavascript("document.documentElement?.clientWidth") { answer ->
+            val page = answer?.toDoubleOrNull() ?: return@evaluateJavascript
+            if(small || isDestroyed || abs(page*webDensity-web.width) <= 2*webDensity) return@evaluateJavascript
+            val old = web.layoutParams as FrameLayout.LayoutParams
+            web.layoutParams = FrameLayout.LayoutParams(old.width,web.height-1).apply { leftMargin = old.leftMargin; topMargin = old.topMargin }
+            if(++remeasures < REMEASURE_TRIES) { rotationHandler.removeCallbacks(this); rotationHandler.postDelayed(this,REMEASURE_MS) }
+        }
+    } }
     private val releaseSurface = Runnable { if(!small) surface.frozen = null }
     // The last episode ended, or the next one did not come: the small window closes instead of showing the page.
     private val closeSmallWindow = Runnable { if(small && !videoPlaying) { video.visibility = View.GONE; moveTaskToBack(true) } }
@@ -149,7 +166,7 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
             model.player.videoLayout = { aspect,embedded -> surface.aspect = if(embedded) aspect else 0.0; subtitles.aspect = aspect; videoAspect = aspect; updateSmallWindow() }
             controls = VideoControls(this,model.player); controls.applyAccent(runCatching { model.settings.string("appearance","accent") }.getOrNull()); video.addView(controls,FrameLayout.LayoutParams(-1,-1)); root.addView(video,FrameLayout.LayoutParams(-1,-1))
             progress = ProgressBar(this).apply { visibility = View.GONE }; root.addView(progress,FrameLayout.LayoutParams(64,64,Gravity.CENTER))
-            bridge = BridgeDispatcher(this,model.settings,model.player); webHost = WebHost(this,web,model.settings,bridge); webHost.applySettings()
+            bridge = BridgeDispatcher(this,model.settings,model.player); webHost = WebHost(this,web,model.settings,bridge); webHost.applySettings(); webDensity = resources.displayMetrics.density
             setFullscreen(false)
             model.player.signal = { name,args -> bridge.emit("player",name,args) }
             model.player.message = { text -> notify(text) }
@@ -459,6 +476,8 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
         syncSystemRotation()
         if(::surface.isInitialized && surface.visibility != View.VISIBLE && turned()) { rotationHandler.removeCallbacks(showSurface); showSurface.run() }
         root.requestApplyInsets(); updateWindowMetrics(); if(::controls.isInitialized) controls.refreshMetrics()
+        // Noted at once: some systems report changes every few milliseconds, and restarting the wait each time would never end it.
+        if(resources.displayMetrics.density != webDensity) { webDensity = resources.displayMetrics.density; remeasures = 0; rotationHandler.removeCallbacks(remeasureWeb); rotationHandler.postDelayed(remeasureWeb,REMEASURE_MS) }
     }
     override fun onDisplayAdded(displayId: Int) { updateWindowMetrics() }
     override fun onDisplayRemoved(displayId: Int) { updateWindowMetrics() }
@@ -494,7 +513,7 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
     override fun onSaveInstanceState(outState: Bundle) { if(::webHost.isInitialized) webHost.view.saveState(outState); super.onSaveInstanceState(outState) }
     override fun onDestroy() { rotationHandler.removeCallbacksAndMessages(null); serverAddressDialog?.dismiss(); contentResolver.unregisterContentObserver(rotationObserver); unregisterReceiver(smallWindowActions); getSystemService(DisplayManager::class.java).unregisterDisplayListener(this); webFileCallback?.onReceiveValue(null); if(::bridge.isInitialized) bridge.close(); if(::webHost.isInitialized) webHost.close(); super.onDestroy() }
     private companion object {
-        const val NEXT_VIDEO_MS = 3000L; const val TURN_MS = 1000L
+        const val NEXT_VIDEO_MS = 3000L; const val TURN_MS = 1000L; const val REMEASURE_MS = 300L; const val REMEASURE_TRIES = 10
         /** How long a small window waits for the next episode of the queue: a slow server can take its time. */
         const val NEXT_IN_SMALL_WINDOW_MS = 15000L
         const val SMALL_BACK = "io.github.roestzwiebler.purefin.SMALL_BACK"; const val SMALL_PAUSE = "io.github.roestzwiebler.purefin.SMALL_PAUSE"; const val SMALL_FORWARD = "io.github.roestzwiebler.purefin.SMALL_FORWARD"
