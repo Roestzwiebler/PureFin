@@ -25,7 +25,7 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
     private var selectionError = false
     private var returning = false
     private var returnOrigin = ASSET_ORIGIN
-    // A server page that did not load, or lost one of its scripts on the way, stays blank for good. It is loaded
+    // A server page that did not load, or lost one of its requests on the way, stays blank for good. It is loaded
     // again, with growing pauses, until it shows something.
     private var attempts = 0
     private val loadAgain = Runnable { view.evaluateJavascript("!!document.querySelector('.page,.view')") { shown ->
@@ -79,7 +79,7 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
                 val first = attempts == 0
                 if(!rollbackSelection(errorPage = true)) retry()
                 if(first) activity.webError(tr(R.string.error_page_load_code, "The page could not be loaded (%1\$d), please check the connection", error.errorCode))
-            } else if(request.url.path.orEmpty().let { it.endsWith(".js") || it.endsWith(".css") } && request.url.toString().startsWith(configured)) retry() }
+            } else if(configured != ASSET_ORIGIN && request.url.toString().startsWith(configured)) retry() }
             override fun onReceivedHttpError(view: WebView,request: WebResourceRequest,response: WebResourceResponse) {
                 if(request.isForMainFrame) { val first = attempts == 0; if(!rollbackSelection() && response.statusCode >= 500) retry(); if(first) activity.webError(tr(R.string.error_page_load_http, "The page could not be loaded (HTTP %1\$d), please check the address", response.statusCode)) }
             }
