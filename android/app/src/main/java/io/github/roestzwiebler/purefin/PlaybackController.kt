@@ -44,12 +44,18 @@ class PlaybackController(private val context: Context, private val settings: Set
     @Volatile var pauseIntent = 0L; private set
     private val resizeOutput = Runnable {
         // MediaCodec output is scaled by the compositor; reopening it would restart the decoder.
-        if(!destroyed && surfaceGate.hasSurface && state.active && video && !hdrOutput) {
+        // A running video fills the resized surface with its next frame. Rebuilding the output then
+        // would restart the decoder and stop the picture for about a second.
+        if(!destroyed && surfaceGate.hasSurface && state.active && video && !hdrOutput && MPVLib.getPropertyBoolean("pause") != false) {
             // Recreate EGL after the Android buffer queue settles. A size property update alone
             // can leave the old buffer geometry visible on a paused, resized SurfaceView.
             DiagnosticsLog.app.record("info","Video output rebuilt for surface $surfaceDimensions")
+            // A seek still under way, like the one to the resume position, reaches its own target.
+            val position = if(MPVLib.getPropertyBoolean("seeking") == false) MPVLib.getPropertyDouble("time-pos") else null
             MPVLib.setPropertyString("vo","null")
             MPVLib.setPropertyString("vo",videoOutput())
+            // Without its output mpv counts on from the buffered audio, which is ahead of the picture.
+            if(position != null) MPVLib.command(arrayOf("seek",position.toString(),"absolute+exact"))
         }
     }
     // HDR media decodes straight into the SurfaceView, so Android composes it as
