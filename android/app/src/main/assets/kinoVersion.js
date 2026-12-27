@@ -90,6 +90,9 @@
         if (style?.isConnected) return;
         style = document.createElement('style'); style.id = 'kino-version-style';
         style.textContent = `
+          /* A modal dialog blocks taps on the page behind it, but not scrolling. */
+          html:has(#kino-version-dialog[open]) body { overflow:hidden !important; }
+          #kino-version-dialog, #kino-version-dialog .kino-update-notes { overscroll-behavior:contain; }
           #kino-version-dialog { box-sizing:border-box; width:min(460px,calc(100% - 32px)); max-height:calc(100dvh - 48px); overflow:auto; padding:24px; border:1px solid #1B365D; border-radius:18px; background:#13161d; color:#eceef2; font:15px/1.6 system-ui,sans-serif; color-scheme:dark; }
           #kino-version-dialog[open] { display:flex; flex-direction:column; }
           #kino-version-dialog > * { flex:none; }
