@@ -25,6 +25,13 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
     private var selectionError = false
     private var returning = false
     private var returnOrigin = ASSET_ORIGIN
+    // A server page that did not load, or lost one of its scripts on the way, stays blank for good. It is loaded
+    // again, with growing pauses, until it shows something.
+    private var attempts = 0
+    private val loadAgain = Runnable { view.evaluateJavascript("!!document.querySelector('.page,.view')") { shown ->
+        if(shown == "true") attempts = 0 else { attempts++; if(view.isShown) view.reload() else retry() }
+    } }
+    private fun retry() { view.removeCallbacks(loadAgain); view.postDelayed(loadAgain,2000L shl attempts.coerceAtMost(4)) }
     init {
         require(WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) { tr(R.string.error_update_webview, "Please update Android System WebView and try again") }
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -64,19 +71,22 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
                         selection = null; view.clearHistory()
                     }
                 }
+                if(url.startsWith(ASSET_ORIGIN)) { attempts = 0; view.removeCallbacks(loadAgain) } else if(attempts > 0) retry()
                 DiagnosticsLog.app.record("info","WebView main document loaded"); activity.loading(false); activity.updateWindowMetrics()
             }
             override fun onReceivedError(view: WebView,request: WebResourceRequest,error: android.webkit.WebResourceError) { if(request.isForMainFrame) {
                 DiagnosticsLog.app.record("error","WebView main document load failed code=${error.errorCode}")
-                rollbackSelection(errorPage = true); activity.webError(tr(R.string.error_page_load_code, "The page could not be loaded (%1\$d), please check the connection", error.errorCode))
-            } }
+                val first = attempts == 0
+                if(!rollbackSelection(errorPage = true)) retry()
+                if(first) activity.webError(tr(R.string.error_page_load_code, "The page could not be loaded (%1\$d), please check the connection", error.errorCode))
+            } else if(request.url.path.orEmpty().let { it.endsWith(".js") || it.endsWith(".css") } && request.url.toString().startsWith(configured)) retry() }
             override fun onReceivedHttpError(view: WebView,request: WebResourceRequest,response: WebResourceResponse) {
-                if(request.isForMainFrame) { rollbackSelection(); activity.webError(tr(R.string.error_page_load_http, "The page could not be loaded (HTTP %1\$d), please check the address", response.statusCode)) }
+                if(request.isForMainFrame) { val first = attempts == 0; if(!rollbackSelection() && response.statusCode >= 500) retry(); if(first) activity.webError(tr(R.string.error_page_load_http, "The page could not be loaded (HTTP %1\$d), please check the address", response.statusCode)) }
             }
             override fun onReceivedSslError(view: WebView,handler: android.webkit.SslErrorHandler,error: android.net.http.SslError) {
                 handler.cancel()
                 val mainUrl = selection?.mainUrl ?: view.url
-                if(error.url.substringBefore('#') == mainUrl?.substringBefore('#')) { rollbackSelection(); activity.webError(tr(R.string.error_invalid_ssl, "Invalid server certificate, please check the address")) }
+                if(error.url.substringBefore('#') == mainUrl?.substringBefore('#')) { rollbackSelection(); if(attempts == 0) activity.webError(tr(R.string.error_invalid_ssl, "Invalid server certificate, please check the address")) }
             }
         }
         view.webChromeClient = object: WebChromeClient() {
@@ -176,5 +186,5 @@ class WebHost(private val activity: MainActivity, val view: WebView, private val
         if(view.restoreState(state) == null) openSaved()
     }
     fun applySettings() { view.settings.setSupportZoom(false); view.settings.builtInZoomControls = false; view.settings.displayZoomControls = false }
-    fun close() { script?.remove(); view.destroy() }
+    fun close() { view.removeCallbacks(loadAgain); script?.remove(); view.destroy() }
 }
