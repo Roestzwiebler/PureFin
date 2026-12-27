@@ -76,6 +76,9 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
     private var small = false
     private data class SmallParams(val aspect: PlaybackContract.Size,val hint: Rect?,val automatic: Boolean,val paused: Boolean)
     private var smallParams: SmallParams? = null
+    private var rotationScreen: PlaybackContract.Size? = null
+    private var screenSettling = false
+    private val screenSettled = Runnable { screenSettling = false; syncSystemRotation() }
     private val releaseSurface = Runnable { if(!small) surface.frozen = null }
     // The last episode ended, or the next one did not come: the small window closes instead of showing the page.
     private val closeSmallWindow = Runnable { if(small && !videoPlaying) { video.visibility = View.GONE; moveTaskToBack(true) } }
@@ -396,10 +399,16 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
         // A small window's own shape and size say nothing about the screen.
         if(small || isInPictureInPictureMode) return
         val automatic = Settings.System.getInt(contentResolver,Settings.System.ACCELEROMETER_ROTATION,1) != 0
+        val screen = display?.mode?.let { PlaybackContract.Size(it.physicalWidth,it.physicalHeight) }
+        if(screen != null && screen != rotationScreen) {
+            // The first screen is no change. After one, the configuration can still describe the old screen for a moment.
+            if(rotationScreen != null) { model.rotation.screenChanged(); screenSettling = true; rotationHandler.removeCallbacks(screenSettled); rotationHandler.postDelayed(screenSettled,TURN_MS) }
+            rotationScreen = screen
+        }
         val rotation = display?.rotation ?: 0
         val reverse = rotation >= 2
         val playback = model.orientation.requested(resources.configuration.smallestScreenWidthDp)
-        val direction = if(playback != null) null else if(landscape) {
+        val direction = if(playback != null || screenSettling) null else if(landscape) {
             if(reverse) ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         } else if(reverse) ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val system = model.rotation.update(automatic,direction)
