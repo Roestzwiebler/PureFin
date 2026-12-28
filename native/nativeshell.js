@@ -2671,8 +2671,11 @@ function installHorizontalShelfDragging() {
 function installHeaderControlsStyle() {
     if (document.getElementById('tigerest-header-controls-style')) return;
     const style = document.createElement('style'); style.id = 'tigerest-header-controls-style';
-    // PureFin: keep Jellyfin's header intact, only making room for the app gear button.
-    style.textContent = '#tigerest-mpv-settings-button { display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; min-width: 44px !important; height: 44px !important; padding: 0 !important; margin: 0 !important; border-radius: 50%; }';
+    // PureFin: keep Jellyfin's header intact, only making room for the app gear button and its update dot.
+    style.textContent = `
+        #tigerest-mpv-settings-button { position: relative; display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; min-width: 44px !important; height: 44px !important; padding: 0 !important; margin: 0 !important; border-radius: 50%; }
+        #tigerest-mpv-settings-button.purefin-has-update::after { content: ''; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--tgs-accent, #38D9FF); box-shadow: 0 0 0 2px #0b111c; }
+    `;
     document.head.appendChild(style);
 }
 
@@ -2758,8 +2761,6 @@ function installClientMenuStyle() {
         #tigerest-client-menu [role="menuitem"]:focus-visible { box-shadow: inset 0 0 0 2px var(--tgs-accent, #38D9FF); }
         #tigerest-client-menu kbd { color: #a39b8d; font: 12px/1.6 system-ui,sans-serif; }
         #tigerest-client-menu .purefin-menu-badge { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--tgs-accent, #38D9FF); color: #050D1D; font-size: 11px; font-weight: 700; line-height: 1.5; }
-        #tigerest-mpv-settings-button { position: relative; }
-        #tigerest-mpv-settings-button.purefin-has-update::after { content: ''; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--tgs-accent, #38D9FF); box-shadow: 0 0 0 2px #0b111c; }
         @media (pointer: coarse) { #tigerest-client-menu [role="menuitem"] { min-height: 44px; } }
     `;
     document.head.appendChild(style);
