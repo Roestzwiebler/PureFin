@@ -6,8 +6,11 @@
     const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
     const CACHE_KEY = 'purefin_update_cache_v2';
     const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+    const RETRY_MS = 2 * 60 * 1000; // GitHub allows 60 requests an hour without an account.
+    const TIMEOUT_MS = 20 * 1000;
 
     let dialog = null, style = null;
+    let pending = null, blockedUntil = 0, retryTimer = 0;
     const t = (key, vars) => (typeof global.purefinT === 'function' ? global.purefinT(key, vars) : key);
     const version = () => String(global.jmpInfo?.version || global.__tigerestBootstrap?.version || '').trim();
     const build = () => String(global.jmpInfo?.buildNumber || global.__tigerestBootstrap?.buildNumber || '').trim();
@@ -63,7 +66,16 @@
                 }
             } catch { /* ignore cache errors */ }
         }
-        const resp = await fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        // One request at a time: whoever asks meanwhile gets the same answer.
+        if (!pending) pending = requestLatestRelease().catch(error => {
+            if (navigator.onLine !== false) blockedUntil = performance.now() + RETRY_MS;
+            throw error;
+        }).finally(() => { pending = null; });
+        return pending;
+    }
+
+    async function requestLatestRelease() {
+        const resp = await fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', signal: AbortSignal.timeout?.(TIMEOUT_MS) });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const releases = sortReleases(await resp.json());
         const data = releases[0];
@@ -246,8 +258,18 @@
     global.purefinOpenVersionDialog = open;
     global.purefinUpdateNotes = { renderNotes, renderMissedNotes, sortReleases };
 
-    // Silent background check once on startup (throttled via localStorage) to update the gear badge.
-    setTimeout(() => {
+    // Silent check for the gear badge. Asks GitHub only when the last answer is older than CACHE_TTL_MS.
+    function checkQuietly() {
+        if (document.hidden) return; // Coming back to the front starts it again.
+        if (pending) { pending.catch(checkQuietly); return; }
+        clearTimeout(retryTimer);
+        const wait = blockedUntil - performance.now();
+        if (wait > 0) { retryTimer = setTimeout(checkQuietly, wait); return; }
         fetchLatestRelease(false).catch(() => {});
-    }, 2500);
+    }
+
+    // The app can stay open for days, so checking once after loading is not enough.
+    setTimeout(checkQuietly, 2500);
+    document.addEventListener('visibilitychange', checkQuietly);
+    global.addEventListener('online', checkQuietly);
 })(window);
