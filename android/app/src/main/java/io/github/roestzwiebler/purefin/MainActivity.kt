@@ -83,7 +83,8 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
     private var webDensity = 0f
     private var remeasures = 0
     // WebView takes over a new display density a moment later, but keeps the page width it worked out with the
-    // old one until its own size changes. One pixel less does that; the layout pass then restores the full size.
+    // old one until its own size changes. One pixel less does that, applied at once because the next reported change
+    // would overwrite a requested size; the layout pass then restores the full size.
     private val remeasureWeb = object: Runnable { override fun run() {
         if(!::webHost.isInitialized || isDestroyed) return
         if(small) { webDensity = 0f; return } // Measured again on the way back to the full screen.
@@ -91,8 +92,7 @@ class MainActivity: ComponentActivity(),DisplayManager.DisplayListener {
         web.evaluateJavascript("document.documentElement?.clientWidth") { answer ->
             val page = answer?.toDoubleOrNull() ?: return@evaluateJavascript
             if(small || isDestroyed || abs(page*webDensity-web.width) <= 2*webDensity) return@evaluateJavascript
-            val old = web.layoutParams as FrameLayout.LayoutParams
-            web.layoutParams = FrameLayout.LayoutParams(old.width,web.height-1).apply { leftMargin = old.leftMargin; topMargin = old.topMargin }
+            web.layout(web.left,web.top,web.right,web.bottom-1); web.requestLayout()
             if(++remeasures < REMEASURE_TRIES) { rotationHandler.removeCallbacks(this); rotationHandler.postDelayed(this,REMEASURE_MS) }
         }
     } }
